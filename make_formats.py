@@ -937,6 +937,24 @@ HOT = {
                    caption="« J'ai déjà fini ce jeu » · conférence du PSG, 03/12|Source : RMC Sport"),
         cta=("ET TOI, T'ES", "À QUEL CHAPITRE ?", ("FINI", GREEN), ("PAS ENCORE", RED)),
         default=[2.8, 4.4, 4.6, 3.4, 4.4, 5.2, 3.6]),
+    "durif": dict(
+        audio_dir="durif", accent=PURPLE, accent2=CYAN, icon="num", progress=True,
+        stamp=("PRÉSIDENTIELLE 2027", GOLD, BLACK),
+        hook=[("IL VEUT", 170, None), ("INTERDIRE", 170, None), ("LE WI-FI.", 200, "hot")],
+        hook_caption="(et il est *candidat* à l'Élysée)",
+        proof=("SYLVAIN DURIF,", "« CHRIST COSMIQUE »"),
+        proof_caption="candidat déclaré à la présidentielle 2027|Sources : franceinfo, Le Figaro",
+        header=("SON PROGRAMME « ZÉRO DÉFAUT » :", "72 MESURES"),
+        args=[("LE PÉTROLE REMPLACÉ PAR LE « VRIL »", "une énergie tirée d'un roman du XIXe siècle", "Source : CNEWS, 18/11/2026"),
+              ("SE CHAUFFER AVEC SES CELLULES", "le « chauffage cellulaire » enseigné", "Source : CNEWS, 18/11/2026"),
+              ("LES BOUCHONS ? L'UBIQUITÉ", "être partout à la fois", "Source : CNEWS, 18/11/2026"),
+              ("LA JOUVENCE ÉTERNELLE", "et la télékinésie (« Zéro Vieillot »)", "Source : CNEWS, 18/11/2026")],
+        teaser="ET SON SEUL VRAI SCORE… ↓",
+        twist=dict(trophy=False, lines=[("MUNICIPALES 2014 :", 100, None), ("7 VOIX.", 230, "hot"),
+                                        ("PAS 7 %. 7 VOIX.", 110, "hot")],
+                   caption="Arques (Aude), 151 suffrages exprimés|Sources : ministère de l'Intérieur, franceinfo"),
+        cta=("IL LUI FAUT", "500 SIGNATURES", ("JE SIGNE", GREEN), ("JAMAIS", RED)),
+        default=[3.6, 3.3, 5.4, 2.8, 4.0, 3.4, 5.0, 4.6]),
 }
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -1119,6 +1137,7 @@ FORMATS.update({
     "gta6_pc": lambda: make_hot("gta6_pc"),
     "gta6_tue": lambda: make_hot("gta6_tue"),
     "gta6_fini": lambda: make_hot("gta6_fini"),
+    "durif": lambda: make_hot("durif"),
     "vrai_faux": lambda: make_vrai_faux("vrai_faux"),
     "face_a_face": lambda: make_face_a_face("face_a_face"),
     # versions plus lentes, calées sur la voix off (voir voix_off.py)

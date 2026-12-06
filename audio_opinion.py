@@ -86,10 +86,20 @@ VOICES = {  # orthographe phonétique pour la synthèse vocale (le texte à l'é
         "Mais Louisse Enrikè, lui, dit l'avoir déjà fini. Entre deux matchs du Pé Èsse Jé.",
         "Et toi, tu en es à quel chapitre ?",
     ],
+    "durif": [
+        "Il veut interdire le Ouifi. Et il est candidat à la présidentielle.",
+        "Son nom : Sylvain Durif. Alias, le Christ cosmique.",
+        "Un : remplacer le pétrole par le Vril. Une énergie tirée d'un roman de science-fiction.",
+        "Deux : se chauffer, avec ses propres cellules.",
+        "Trois : contre les bouchons ? L'ubiquité. Être partout à la fois.",
+        "Quatre : la jouvence éternelle. Et la télékinésie.",
+        "Aux municipales de 2014, il a obtenu, sept voix. Pas sept pour cent. Sept voix.",
+        "Il lui faut cinq cents signatures d'élus avant le douze mars. Tu signerais ?",
+    ],
 }
 LINES = VOICES[NAME]
 TWIST_SFX = {"opinion_goty": "boom", "opinion_sims": "tape", "ia_gratuite": "boom", "gta6_pc": "boom", "gta6_tue": "boom",
-             "gta6_fini": "tape"}  # bruitage de la chute
+             "gta6_fini": "tape", "durif": "tape"}  # bruitage de la chute
 PIPER_MODEL = os.path.join(ROOT, "audio", "opinion", "piper", "fr_FR-siwis-medium.onnx")  # rhasspy/piper-voices (Hugging Face)
 PIPER_SPEED = 0.9   # length_scale < 1 = débit plus rapide, plus « TikTok »
 
