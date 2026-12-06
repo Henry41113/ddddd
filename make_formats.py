@@ -20,6 +20,7 @@ Usage : python3 make_formats.py               (tous les formats)
 import json
 import math
 import os
+import re
 import sys
 
 from PIL import Image, ImageChops, ImageDraw
@@ -955,6 +956,18 @@ HOT = {
                    caption="Arques (Aude), 151 suffrages exprimés|Sources : ministère de l'Intérieur, franceinfo"),
         cta=("IL LUI FAUT", "500 SIGNATURES", ("JE SIGNE", GREEN), ("JAMAIS", RED)),
         default=[3.6, 3.3, 5.4, 2.8, 4.0, 3.4, 5.0, 4.6]),
+    # Format court (< 20 s), rendu par ia_cadenas.py (scènes visuelles, pas de cartes de texte) :
+    # ici seulement le dossier audio, les sous-titres (texte affiché de la voix) et les durées par défaut.
+    "ia_cadenas": dict(
+        audio_dir="ia_cadenas",
+        subs=["OpenAI et Anthropic ont trouvé des failles dans une partie du chiffrement d'Internet.",
+              "En testant leurs IA inédites.",
+              "La NSA demande de changer de serrure.",
+              "Le 15 mars, Chrome bannira une clé très utilisée.",
+              "Pas de menace immédiate. La nouvelle serrure existe déjà.",
+              "Ton navigateur l'utilise sûrement. Son nom : ML-KEM.",
+              "Et les failles ? Ils gardent le secret."],
+        default=[4.0, 1.4, 2.6, 3.1, 3.0, 3.1, 2.2]),
 }
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -973,6 +986,77 @@ def hot_starts(name):
         st.append(t)
         t += d
     return st, t
+
+
+def hot_voice_lines(name):
+    """Durée réelle de chaque phrase de voix (durations.json), sinon estimation depuis les durées par défaut."""
+    path = os.path.join(ROOT_DIR, "audio", HOT[name]["audio_dir"], "durations.json")
+    if os.path.exists(path):
+        with open(path) as f:
+            return json.load(f)["lines"]
+    return [max(0.8, d - 0.4) for d in HOT[name]["default"]]
+
+
+def sub_words(text):
+    """Découpe une phrase en mots ; la ponctuation isolée (« ? », « % », « : ») reste collée au mot d'avant."""
+    out = []
+    for w in text.split(" "):
+        if out and re.fullmatch(r"[?!:;%»]+", w):
+            out[-1] += "\u00a0" + w
+        else:
+            out.append(w)
+    return out
+
+
+def sub_timing(words, dur):
+    """Instant de début de chaque mot, au prorata du nombre de lettres (+ pause après la ponctuation)."""
+    weights = [len(w) + 1 + (3 if re.search(r"[.,?!:;]$", w) else 0) for w in words]
+    total, acc, starts = sum(weights), 0.0, []
+    for wt in weights:
+        starts.append(dur * acc / total)
+        acc += wt
+    return starts
+
+
+def sub_chunks(words, size, max_w, max_words=4):
+    chunks, cur, cur_w = [], [], 0
+    space = font(size).getlength(" ")
+    for i, w in enumerate(words):
+        ww = font(size).getlength(w)
+        if cur and (len(cur) >= max_words or cur_w + space + ww > max_w):
+            chunks.append(cur)
+            cur, cur_w = [], 0
+        cur.append(i)
+        cur_w += ww + (space if cur_w else 0)
+    if cur:
+        chunks.append(cur)
+    return chunks
+
+
+def draw_subs(img, name, t, cy=1330, size=62):
+    """Sous-titres TikTok : 4 mots max à l'écran, mot prononcé en jaune avec un léger pop."""
+    spec = HOT[name]
+    starts, _ = hot_starts(name)
+    k = max(i for i, s0 in enumerate(starts) if s0 <= t + 1e-9)
+    if k >= len(spec["subs"]):
+        return
+    words = sub_words(spec["subs"][k])
+    lt = t - starts[k] - 0.05  # la voix démarre 50 ms après la scène (voir audio_opinion.py)
+    if lt < 0:
+        return
+    w_st = sub_timing(words, hot_voice_lines(name)[k])
+    cur = max(i for i, s0 in enumerate(w_st) if s0 <= lt)
+    chunk = next(c for c in sub_chunks(words, size, SAFE_W - 40) if cur in c)
+    ims = [text_img(words[i].replace("\u00a0", " "), size, YELLOW if i == cur else WHITE, 9, BLACK)
+           for i in chunk]
+    gap = -6
+    total_w = sum(im.width for im in ims) + gap * (len(ims) - 1)
+    x = SAFE_CX - total_w / 2
+    pop_k = ease_out_back(phase(lt, w_st[chunk[0]], 0.18)) * 0.15 + 0.85
+    for i, im in zip(chunk, ims):
+        sc = (1.0 + 0.10 * (1 - phase(lt, w_st[i], 0.15))) if i == cur else 1.0
+        paste_c(img, im, x + im.width / 2, cy, sc * pop_k)
+        x += im.width + gap
 
 
 def op_starts():  # compatibilité (ancienne API de la vidéo « jeu de l'année »)
@@ -1138,6 +1222,7 @@ FORMATS.update({
     "gta6_tue": lambda: make_hot("gta6_tue"),
     "gta6_fini": lambda: make_hot("gta6_fini"),
     "durif": lambda: make_hot("durif"),
+    "ia_cadenas": lambda: __import__("ia_cadenas").make(),
     "vrai_faux": lambda: make_vrai_faux("vrai_faux"),
     "face_a_face": lambda: make_face_a_face("face_a_face"),
     # versions plus lentes, calées sur la voix off (voir voix_off.py)

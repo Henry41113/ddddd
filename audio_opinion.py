@@ -96,12 +96,24 @@ VOICES = {  # orthographe phonétique pour la synthèse vocale (le texte à l'é
         "Aux municipales de 2014, il a obtenu, sept voix. Pas sept pour cent. Sept voix.",
         "Il lui faut cinq cents signatures d'élus avant le douze mars. Tu signerais ?",
     ],
+    "ia_cadenas": [  # < 20 s ; la dernière phrase reboucle sur l'accroche
+        "Opeune Aïe et Antropique ont trouvé des failles dans une partie du chiffrement d'Internet.",
+        "En testant leurs I A inédites.",
+        "La Ène Èsse A demande de changer de serrure.",
+        "Le quinze mars, Crôme bannira une clé très utilisée.",
+        "Pas de menace immédiate. La nouvelle serrure existe déjà.",
+        "Ton navigateur l'utilise sûrement. Son nom : Ème Èle Kèm.",
+        "Et les failles ? Ils gardent le secret.",
+    ],
 }
 LINES = VOICES[NAME]
 TWIST_SFX = {"opinion_goty": "boom", "opinion_sims": "tape", "ia_gratuite": "boom", "gta6_pc": "boom", "gta6_tue": "boom",
-             "gta6_fini": "tape", "durif": "tape"}  # bruitage de la chute
+             "gta6_fini": "tape", "durif": "tape", "ia_cadenas": "pop"}  # bruitage de la chute
 PIPER_MODEL = os.path.join(ROOT, "audio", "opinion", "piper", "fr_FR-siwis-medium.onnx")  # rhasspy/piper-voices (Hugging Face)
 PIPER_SPEED = 0.9   # length_scale < 1 = débit plus rapide, plus « TikTok »
+# Réglages propres aux formats courts (< 20 s) : débit plus vif, respirations et fin plus courtes
+# (la fin courte laisse la vidéo reboucler sur l'accroche).
+FAST = {"ia_cadenas": dict(speed=0.82, pad=0.12, tail=0.15)}
 
 SFX = {  # nom -> expression aevalsrc (mono, 44,1 kHz) et durée
     "whoosh": None,  # bruit rose filtré, construit à part
@@ -175,7 +187,8 @@ def cmd_piper():
     for i, text in enumerate(LINES):
         if only and i not in only:
             continue
-        run([sys.executable, "-m", "piper", "-m", PIPER_MODEL, "--length-scale", str(PIPER_SPEED),
+        speed = FAST.get(NAME, {}).get("speed", PIPER_SPEED)
+        run([sys.executable, "-m", "piper", "-m", PIPER_MODEL, "--length-scale", str(speed),
              "-f", raw, "--", text])
         run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-af", clean, "-ar", "44100",
              "-c:a", "libmp3lame", "-q:a", "2", line_path(i)])
@@ -188,11 +201,12 @@ def cmd_durations():
     if not have_voice():
         sys.exit(f"Fichiers de voix manquants dans {ADIR}")
     scenes, lines = [], []
+    pad = FAST.get(NAME, {}).get("pad", PAD)
     for i in range(len(LINES)):
         d = duration(line_path(i))
         lines.append(round(d, 3))
-        scenes.append(round(max(MIN_SCENE, d + PAD), 3))
-    scenes[-1] = round(scenes[-1] + 0.6, 3)  # laisser l'appel au débat respirer
+        scenes.append(round(max(MIN_SCENE, d + pad), 3))
+    scenes[-1] = round(scenes[-1] + FAST.get(NAME, {}).get("tail", 0.6), 3)  # laisser l'appel au débat respirer
     with open(os.path.join(ADIR, "durations.json"), "w") as f:
         json.dump({"scenes": scenes, "lines": lines}, f, indent=1)
     print("Scènes calées sur la voix :", scenes, "total", round(sum(scenes), 2), "s")

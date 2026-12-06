@@ -170,3 +170,15 @@ Légendes proposées (5 hashtags max) :
 - « Tu as téléchargé GTA 6 sur PC ? ⚠️ Lis ça avant de lancer quoi que ce soit… et reste jusqu'à la fin pour l'indice de Take-Two 👀 #gta6 #gta6pc #pcgaming #arnaque #gamingfr »
 - « Le jeu vidéo est mort… merci GTA 6 ? 💀 Les chiffres sont violents, mais un jeu a riposté samedi 👇 #gta6 #fortnite #callofduty #jeuxvideo #gamingfr »
 - « Personne n'a terminé GTA 6 (même pas toi) 😭 Et Luis Enrique dit l'avoir fini… Tu en es à quel chapitre ? 👇 #gta6 #psg #luisenrique #jeuxvideo #gamingfr »
+
+# « Des failles dans le chiffrement d'Internet » (`video/publication/ia_cadenas.mp4`, 20 s)
+
+Actu IA × cybersécurité du 5 décembre 2026 (communiqué commun OpenAI × Anthropic). Scènes visuelles animées
+(`ia_cadenas.py` : cadenas qui se fissure, gyrophare, calendrier, téléphone) plutôt que des cartes de texte ;
+sous-titres mot par mot ; la dernière phrase reboucle sur l'accroche. Dossier complet (veille, sources, script,
+storyboard, packaging, contrôle qualité) : `production/ia_cadenas.md`. Règles éditoriales permanentes : `CLAUDE.md`.
+
+```bash
+python3 audio_opinion.py piper ia_cadenas && python3 audio_opinion.py durations ia_cadenas
+python3 make_formats.py ia_cadenas && python3 audio_opinion.py mix ia_cadenas
+```
