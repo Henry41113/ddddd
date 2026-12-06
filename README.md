@@ -49,6 +49,8 @@ Les animations tombent sur une grille à 120 BPM (1 temps = 0,5 s) : dans TikTok
 | `face_a_face.mp4` | 15 s | Duel GTA V / GTA VI (comparaisons à 3,9 M et 9,9 M de vues) | phonk rythmé |
 | `classement.mp4` | 12 s | Course de barres | « Midnight City » (M83) |
 | `pronostic.mp4` | 10 s | « Qui sera le jeu de l'année ? », vote en commentaire | « Midnight City » (M83) |
+| `evolution_prix.mp4` | 12,7 s | Courbe « évolution » : prix de chaque GTA en $ d'aujourd'hui (vidéos évolution à 9,9 M de vues) | phonk rythmé |
+| `chiffres_fous.mp4` | 15 s | 5 chiffres fous, compteurs qui défilent (fiches texte + musique) | « Flower In A Hurricane » |
 
 À publier avant le 10 décembre : `flash_witcher` et `pronostic` (The Game Awards, nuit du 10 au 11 déc., 1h30 heure de Paris).
 
@@ -63,6 +65,10 @@ Les animations tombent sur une grille à 120 BPM (1 temps = 0,5 s) : dans TikTok
 - Pas de version PC annoncée : IGN, 02/12/2026. Pas de mode online annoncé ; « probablement l'an prochain » selon Jason Schreier (non confirmé).
 - The Witcher et The Game Awards : IGN, Polygon, GameSpot, 03/12/2026.
 - Nommés au titre de jeu de l'année et date : The Game Awards, GamesIndustry.biz.
+- Prix de chaque GTA en dollars d'octobre 2026 (indice BLS) : FactsFigs (13/11/2026), Bolder Apps ; mêmes ordres de grandeur chez GGRecon, Technobezz, Marketplace.
+- 39 M de joueurs, 683 M d'heures et 17,4 h en moyenne sur PS5 du 19 au 22/11 : PlayStation Blog, 23/11/2026 (683 M h ≈ 78 000 ans : calcul).
+- BO n°1 du Billboard 200 avec 165 000 unités : Billboard, 29/11/2026 ; GamesIndustry.biz.
+- 15 000 répliques pour Brian : Stephen Root sur NBC (TODAY), rapporté par Insider Gaming et IGN, 05/12/2026.
 
 ## Légendes prêtes à coller
 
@@ -73,3 +79,5 @@ Les animations tombent sur une grille à 120 BPM (1 temps = 0,5 s) : dans TikTok
 - face_a_face : « GTA V vs GTA VI : 3-3. Team GTA V ou team GTA VI ? #gta6 #gta5 #gaming »
 - classement : « Les plus gros 1ers jours de l'histoire du jeu vidéo. GTA VI fait ×3 sur GTA V. #gta6 #records #gaming »
 - pronostic : « Qui sera le jeu de l'année aux Game Awards ? Commente ton numéro. #gameawards #goty #gaming »
+- evolution_prix : « Le prix de chaque GTA en dollars d'aujourd'hui : GTA 6 est en fait le moins cher de la série. #gta6 #gta #gaming »
+- chiffres_fous : « 5 chiffres fous sur GTA 6. Le n°1 : 683 millions d'heures jouées sur PS5 en 4 jours. #gta6 #gaming #records »

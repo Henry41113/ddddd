@@ -7,7 +7,9 @@ Inspirés des vidéos d'actu gaming qui surperforment (analyse vidIQ, nov.-déc.
 - vrai_faux   : 3 infos, compte à rebours, tampon VRAI / FAUX (fait commenter) ;
 - face_a_face : duel GTA V contre GTA VI en 6 manches, score façon jeu de combat ;
 - classement  : course de barres des plus gros 1ers jours de l'histoire du jeu vidéo ;
-- pronostic   : « Qui sera le jeu de l'année ? », vote en commentaire.
+- pronostic   : « Qui sera le jeu de l'année ? », vote en commentaire ;
+- evolution_prix : courbe du prix de chaque GTA en dollars d'aujourd'hui (GTA VI le moins cher) ;
+- chiffres_fous  : 5 chiffres fous sur GTA 6, compteurs qui défilent.
 
 Les apparitions tombent sur une grille de tempo (BPM) : choisis un son proche de ce tempo
 et cale son départ dans TikTok. Chiffres et sources : voir README.md.
@@ -640,6 +642,175 @@ def pr_draw(img, t):
         paste_c(img, box, SAFE_CX, 1395, pop(t, 3.8) * (1 + 0.05 * math.sin(t * 12)))
 
 
+
+# ================================================================== 6. ÉVOLUTION DU PRIX (13 s)
+EVO = [
+    # (jeu, année, prix de lancement US, même prix en dollars d'octobre 2026)
+    ("GTA III", "2001", 49.99, 94.95),
+    ("VICE CITY", "2002", 49.99, 93.06),
+    ("SAN ANDREAS", "2004", 49.99, 88.38),
+    ("GTA IV", "2008", 59.99, 94.25),
+    ("GTA V", "2013", 59.99, 86.47),
+    ("GTA VI", "2026", 79.99, 79.99),
+]
+EV_HOOK, EV_STEP = 1.5, 1.4
+EV_FINAL = EV_HOOK + EV_STEP * len(EVO) + 0.2
+EV_X0, EV_X1, EV_TOP, EV_BOT = SAFE_LEFT + 95, SAFE_RIGHT - 45, 640, 1160
+
+
+def ev_x(i):
+    return EV_X0 + i * (EV_X1 - EV_X0) / (len(EVO) - 1)
+
+
+def ev_y(price):
+    return EV_BOT - (price - 40) / 60 * (EV_BOT - EV_TOP)
+
+
+def ev_time(i):
+    return EV_HOOK + i * EV_STEP
+
+
+def ev_draw(img, t):
+    chroma_title("LE PRIX DE CHAQUE GTA", 96, 255, img, 0.0, t)
+    chroma_title("EN DOLLARS D'AUJOURD'HUI", 72, 350, img, 0.12, t, colors=(GOLD, PINK))
+    d = ImageDraw.Draw(img)
+    for price in (40, 60, 80, 100):  # grille
+        y = ev_y(price)
+        d.line([EV_X0 - 40, y, EV_X1 + 30, y], fill=(255, 255, 255, 40), width=2)
+        paste_c(img, text_img(f"{price} $", 24, (170, 170, 190), weight="semibold"), SAFE_LEFT + 18, y)
+    for i, (name, year, _, _) in enumerate(EVO):  # libellés sous le graphique
+        a = phase(t, 0.2 + i * 0.05, 0.3)
+        for k, part in enumerate(name.split(" ")):
+            paste_c(img, text_img(part, 24, GOLD if i == len(EVO) - 1 else WHITE, 4, BLACK),
+                    ev_x(i), 1200 + k * 28, 1.0, a)
+        paste_c(img, text_img(year, 22, (170, 170, 190), weight="semibold"), ev_x(i), 1262, 1.0, a)
+    shown = [i for i in range(len(EVO)) if t >= ev_time(i)]
+    for i in shown:  # courbes : prix affiché (gris) et prix d'aujourd'hui (or), tracées progressivement
+        if i == 0:
+            continue
+        g = ease_out_cubic(phase(t, ev_time(i), 0.4))
+        for key, col, width in ((2, (150, 150, 170), 5), (3, GOLD, 9)):
+            x0, y0 = ev_x(i - 1), ev_y(EVO[i - 1][key])
+            x1, y1 = ev_x(i), ev_y(EVO[i][key])
+            d.line([x0, y0, x0 + (x1 - x0) * g, y0 + (y1 - y0) * g], fill=col + (255,), width=width)
+    for i in shown:
+        name, year, nominal, real = EVO[i]
+        lt = t - ev_time(i)
+        p = pop(lt, 0.15 if i else 0.0)
+        if p <= 0:
+            continue
+        x = ev_x(i)
+        last = i == len(EVO) - 1
+        r = 15 * p * (1 + (0.25 * math.sin(t * 9) if last and t >= EV_FINAL else 0))
+        d.ellipse([x - r, ev_y(real) - r, x + r, ev_y(real) + r], fill=GOLD + (255,),
+                  outline=BLACK + (255,), width=4)
+        if not last:
+            d.ellipse([x - 9 * p, ev_y(nominal) - 9 * p, x + 9 * p, ev_y(nominal) + 9 * p],
+                      fill=(150, 150, 170, 255))
+            paste_c(img, text_img(fr_num(nominal, 2) + " $", 22, (175, 175, 195), weight="semibold"),
+                    x, ev_y(nominal) + 30, p)
+        paste_c(img, text_img(fr_num(real, 2) + " $", 30, GOLD, 5, BLACK), x, ev_y(real) - 38, p)
+    if shown and t < EV_FINAL:  # encadré : le jeu qui vient d'apparaître
+        i = shown[-1]
+        name, year, nominal, real = EVO[i]
+        a = phase(t, ev_time(i), 0.15)
+        line1 = text_img(f"{name} · {year}", 40, WHITE, 6, BLACK)
+        line2 = text_img(f"{fr_num(nominal, 2)} $  →  {fr_num(real, 2)} $ aujourd'hui", 36, GOLD, 5, BLACK)
+        panel = rounded(SAFE_W, 118, 30, (14, 12, 30, 225))
+        paste_c(img, panel, SAFE_CX, 478, 1.0, a)
+        paste_c(img, line1, SAFE_CX, 452, 1.0, a)
+        paste_c(img, line2, SAFE_CX, 504, fit(line2, SAFE_W - 30), a)
+    elif t >= EV_FINAL:
+        lt = t - EV_FINAL
+        st = shadow_text("LE MOINS CHER DE TOUS !", 86, WHITE, GOLD)
+        s = (2.0 - 1.0 * ease_out_cubic(phase(lt, 0, 0.2))) * fit(st)
+        paste_c(img, st, SAFE_CX, 470, s, phase(lt, 0, 0.06), angle=-3)
+        sub = text_img("…mais le plus cher sur l'étiquette", 34, WHITE, 5, BLACK)
+        paste_c(img, sub, SAFE_CX, 552, 1.0, phase(lt, 0.5, 0.3))
+        flash_overlay(img, GOLD, 0.35 * (1 - phase(lt, 0, 0.35)))
+    legend = once("ev_legend", lambda: ev_legend())
+    paste_c(img, legend, SAFE_CX, 1325, 1.0, phase(t, 0.5, 0.3))
+    src = once("ev_src", lambda: paragraph("Prix de lancement aux États-Unis, convertis en dollars d'octobre 2026 "
+                                            "(indice des prix BLS). Sources : FactsFigs, Bolder Apps.", 22, SAFE_W,
+                                            fill=(165, 165, 185), weight="semibold", align="center"))
+    paste_c(img, src, SAFE_CX, 1390, 1.0, phase(t, 0.6, 0.3))
+
+
+def ev_legend():
+    a = text_img("prix en $ d'aujourd'hui", 26, WHITE, weight="semibold")
+    b = text_img("prix sur l'étiquette", 26, WHITE, weight="semibold")
+    im = Image.new("RGBA", (a.width + b.width + 140, max(a.height, b.height)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    cy = im.height // 2
+    d.ellipse([4, cy - 12, 28, cy + 12], fill=GOLD + (255,))
+    im.alpha_composite(a, (34, (im.height - a.height) // 2))
+    x = 34 + a.width + 40
+    d.ellipse([x, cy - 10, x + 20, cy + 10], fill=(150, 150, 170, 255))
+    im.alpha_composite(b, (x + 26, (im.height - b.height) // 2))
+    return im
+
+
+# ================================================================== 7. CHIFFRES FOUS (15 s)
+CHIFFRES = [
+    # (rang, valeur finale, format du compteur, unité, explication, source, couleur)
+    (5, 15000, lambda v: fr_num(v), "RÉPLIQUES",
+     "enregistrées par l'acteur de *Brian*|pour couvrir tous tes choix", "Stephen Root sur NBC (TODAY), 04/12/2026", GREEN),
+    (4, 165000, lambda v: fr_num(v), "ALBUMS EN 1 SEMAINE",
+     "la BO de GTA 6 est la *1re_de_jeu_vidéo*|n°1 du Billboard 200", "Billboard, 29/11/2026", CYAN),
+    (3, 32.5, lambda v: fr_num(v, 1) + " M", "COPIES VENDUES",
+     "*avant* même la sortie|du jeu", "Take-Two, 20/11/2026", PINK),
+    (2, 17.4, lambda v: fr_num(v, 1) + " h", "PAR JOUEUR",
+     "de jeu en moyenne sur PS5…|en *4_jours*", "PlayStation Blog, 23/11/2026", PURPLE),
+    (1, 683, lambda v: fr_num(v) + " M", "HEURES JOUÉES",
+     "sur PS5 en 4 jours,|soit *≈_78_000_ans* de jeu", "PlayStation Blog, 23/11/2026", GOLD),
+]
+CF_HOOK, CF_ITEM = 1.5, 2.4
+CF_END = CF_HOOK + CF_ITEM * len(CHIFFRES)
+CF_STARTS = [0.0] + [CF_HOOK + i * CF_ITEM for i in range(len(CHIFFRES))] + [CF_END]
+
+
+def cf_draw(img, t):
+    if t < CF_HOOK:
+        chroma_title("5 CHIFFRES FOUS", 140, 640, img, 0.0, t)
+        chroma_title("SUR GTA 6", 130, 790, img, 0.12, t, colors=(GOLD, PINK))
+        caption(img, "le n°1 est *absurde*", 60, 960, 0.5, t)
+        return
+    if t >= CF_END:
+        lt = t - CF_END
+        chroma_title("LEQUEL T'A", 110, 640, img, 0.0, lt)
+        chroma_title("LE PLUS CHOQUÉ ?", 110, 770, img, 0.1, lt, colors=(GOLD, PINK))
+        caption(img, "Réponds en *commentaire*", 60, 930, 0.35, lt)
+        if lt > 0.6:
+            paste_c(img, pill_img("ABONNE-TOI POUR LA SUITE", 44, PINK, WHITE), SAFE_CX, 1080,
+                    pop(lt, 0.6) * (1 + 0.05 * math.sin(lt * 12)))
+        return
+    i = int((t - CF_HOOK) // CF_ITEM)
+    lt = t - CF_HOOK - i * CF_ITEM
+    rank, value, fmt, unit, expl, src, col = CHIFFRES[i]
+    d = ImageDraw.Draw(img)
+    for k in range(len(CHIFFRES)):  # points de progression
+        x = SAFE_CX + (k - 2) * 46
+        on = k <= i
+        d.ellipse([x - 11, 200 - 11, x + 11, 200 + 11], fill=(col if k == i else WHITE) + (255 if on else 60,))
+    chroma_title(f"#{rank}", 170, 360, img, 0.0, lt, colors=(col, PINK if col != PINK else CYAN))
+    g = ease_out_cubic(phase(lt, 0.1, 1.0))
+    num = text_img(fmt(value * g), 230, WHITE, 12, BLACK, italic=True)
+    sc = fit(num) * (1 + 0.12 * (1 - ease_out_cubic(phase(lt, 1.1, 0.25))) if g >= 1 else fit(num))
+    shadow = text_img(fmt(value * g), 230, col, 12, col, italic=True)
+    paste_c(img, shadow, SAFE_CX + 10 * sc, 615 + 12 * sc, sc)
+    paste_c(img, num, SAFE_CX, 615, sc)
+    paste_c(img, pill_img(unit, 50, col, BLACK if col in (GOLD, GREEN, CYAN) else WHITE), SAFE_CX, 790,
+            pop(lt, 0.35), angle=-2)
+    caption(img, expl, 54, 950, 0.75, lt, line_h=72, stagger=0.045)
+    srcim = once(("cfsrc", i), lambda: text_img("Source : " + src, 26, (185, 185, 205), weight="semibold"))
+    paste_c(img, srcim, SAFE_CX, 1080, fit(srcim), phase(lt, 1.2, 0.3))
+    bw = 620
+    d.rounded_rectangle([SAFE_CX - bw / 2, 1395, SAFE_CX + bw / 2, 1407], radius=6, fill=(255, 255, 255, 60))
+    d.rounded_rectangle([SAFE_CX - bw / 2, 1395, SAFE_CX - bw / 2 + bw * min(1, lt / CF_ITEM), 1407],
+                        radius=6, fill=col + (255,))
+    if 1.1 <= lt < 1.4:
+        flash_overlay(img, col, 0.25 * (1 - phase(lt, 1.1, 0.3)))
+
 # ================================================================== registre & main
 FORMATS = {name: (lambda n=name: make_flash(n)) for name in FLASHES}
 FORMATS.update({
@@ -652,6 +823,10 @@ FORMATS.update({
                               starts=[0.0, rk_time(1)], shake=rk_shake),
     "pronostic": lambda: Fmt("pronostic", 10.0, lambda: NewsRoom(accent=GOLD, accent2=PURPLE), pr_draw,
                              starts=[0.0]),
+    "evolution_prix": lambda: Fmt("evolution_prix", EV_FINAL + 2.6, lambda: NewsRoom(accent=GOLD, accent2=CYAN),
+                                  ev_draw, starts=[0.0, EV_FINAL]),
+    "chiffres_fous": lambda: Fmt("chiffres_fous", CF_END + 1.5, lambda: NewsRoom(accent=PINK, accent2=CYAN),
+                                 cf_draw, starts=CF_STARTS),
 })
 
 
