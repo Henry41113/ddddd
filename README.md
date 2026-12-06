@@ -12,6 +12,38 @@ Moteur principal : **[soxoj/maigret](https://github.com/soxoj/maigret)** (plus d
 |---|---|---|---|
 | ![](docs/screenshot-accueil.png) | ![](docs/screenshot-entreprise.png) | ![](docs/screenshot-personne.png) | ![](docs/screenshot-telephone.png) |
 
+## Utiliser sans PC
+
+### Mode autonome : ouvre et c'est prêt
+
+**https://henry41113.github.io/ddddd/**
+
+Ouvre ce lien dans Safari sur l'iPhone, puis Partager → **Sur l'écran d'accueil**. Tout tourne dans le
+téléphone : aucun serveur, aucun compte, aucun jeton. L'appli interroge directement les API publiques
+françaises.
+
+| Module | Mode autonome | Mode complet (serveur) |
+|---|---|---|
+| Entreprise, SIREN, dirigeant, BODACC | ✔ | ✔ |
+| Adresse (BAN, commune, cadastre, entreprises voisines) | ✔ | ✔ |
+| Domaine (RDAP, DNS, sous-domaines), IP | ✔ | ✔ |
+| Téléphone | ✔ (sans l'opérateur d'origine) | ✔ |
+| E-mail : fournisseur, MX, Gravatar | ✔ | ✔ |
+| E-mail : inscriptions sur plus de 110 sites (holehe) | — | ✔ |
+| Pseudo | vérification directe sur 11 services + liens vers 175 sites | maigret : plus de 3 000 sites |
+
+La page est republiée automatiquement par GitHub Actions (`.github/workflows/pages.yml`) à chaque
+modification de l'interface.
+
+### Mode complet hébergé : un clic sur Render
+
+[![Déployer sur Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Henry41113/ddddd)
+
+Connecte-toi à Render avec GitHub, puis valide : `render.yaml` crée le service Docker (formule gratuite,
+région Francfort). Le **jeton d'accès** est généré automatiquement ; tu le trouves dans Render, rubrique
+osint-fr → Environment → `OSINT_TOKEN`. La formule gratuite met le service en veille après 15 minutes
+d'inactivité : la première ouverture prend alors environ une minute.
+
 ## Ce que ça cherche
 
 | Saisie (détection auto) | Sources interrogées |
@@ -36,7 +68,7 @@ Côté interface :
 - **Historique** local, réglages (zone / département, périmètre maigret, délai), écran maintenu allumé pendant les longs scans.
 - Thème CRT : pluie matricielle (économe en batterie), lignes de balayage, effet glitch. Tout est désactivable.
 
-## Installation (sur un PC, un Mac, un Raspberry Pi ou un serveur)
+## Installation sur ta machine (PC, Mac, Raspberry Pi, VPS)
 
 Le serveur tourne sur une machine ; l'iPhone l'ouvre dans Safari.
 
@@ -81,6 +113,7 @@ Au démarrage, le terminal affiche l'adresse locale, le **jeton d'accès** et un
 | `OSINT_MAIGRET_PROXY` | — | Proxy pour maigret, ex. `socks5://127.0.0.1:9050` (Tor) |
 | `OSINT_MAIGRET_CONNECTIONS` | `60` | Connexions simultanées de maigret |
 | `OSINT_HTTP_TIMEOUT` | `15` | Délai des API publiques (s) |
+| `OSINT_LOW_MEMORY` | — | `1` sur un hébergement à 512 Mo : retire le périmètre « tous les sites » |
 
 ## Architecture
 
@@ -92,6 +125,8 @@ app/
   sources/         username (maigret) · email (holehe) · phone · company (SIRENE/RNE/BODACC)
                    address (BAN/IGN/cadastre) · domain (RDAP/DNS/crt.sh/IP) · dorks
   static/          PWA sans dépendance : index.html, app.css, app.js, sw.js, manifest
+                   engine.js : moteur autonome (mêmes modules, exécutés dans le navigateur)
+scripts/           build_pages.sh (site autonome) · gen_sites.py (liste de sites depuis maigret)
 vendor/maigret     sous-module soxoj/maigret
 tests/             pytest hors ligne (détection, téléphone, maigret sur un faux site local, API)
 ```

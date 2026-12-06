@@ -1,0 +1,14 @@
+# Déploiement en un clic du mode complet (maigret + holehe) sur Render.
+# Bouton : https://render.com/deploy?repo=https://github.com/Henry41113/ddddd
+services:
+  - type: web
+    name: osint-fr
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/status
+    envVars:
+      - key: OSINT_TOKEN
+        generateValue: true   # jeton d'accès : visible dans Render > osint-fr > Environment
+      - key: OSINT_LOW_MEMORY
+        value: "1"            # offre gratuite (512 Mo) : périmètre maigret jusqu'à 3 000 sites

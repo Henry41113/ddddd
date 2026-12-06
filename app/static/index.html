@@ -12,10 +12,10 @@
   <meta name="format-detection" content="telephone=no">
   <meta name="referrer" content="no-referrer">
   <title>OSINT//FR</title>
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/app.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="static/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="static/app.css">
 </head>
 <body>
   <canvas id="matrix" aria-hidden="true"></canvas>
@@ -69,6 +69,7 @@
       <section id="results" class="results">
         <div id="welcome" class="welcome">
           <p class="typed">&gt; prêt. une cible, toutes les sources.</p>
+          <p id="mode-note" class="mode-note small" hidden><b>MODE AUTONOME</b> : tout tourne dans ton iPhone, sans serveur. Pseudo : vérification directe sur 11 services + liens vers 175 sites ; le scan maigret complet (plus de 3 000 sites) et holehe demandent le mode serveur.</p>
           <ul class="sources">
             <li><b>PSEUDO</b> maigret · plus de 3 000 sites, dont 340 français</li>
             <li><b>E-MAIL</b> holehe (plus de 110 sites) · Gravatar · MX · fournisseur</li>
@@ -101,7 +102,7 @@
         </details>
 
         <div id="hits" class="card card-hits" hidden>
-          <div class="card-head"><span class="badge badge-ok">LIVE</span><span class="src">maigret · comptes trouvés</span></div>
+          <div class="card-head"><span class="badge badge-ok">LIVE</span><span id="hits-src" class="src">maigret · comptes trouvés</span></div>
           <ul id="hits-list" class="hits-list"></ul>
         </div>
 
@@ -142,11 +143,11 @@
           <select id="set-dep"></select>
           <small class="dim">France entière ou un département : filtre les entreprises, les dirigeants et les adresses.</small>
         </label>
-        <label class="field">
+        <label class="field server-only">
           <span>Périmètre pseudo (maigret)</span>
           <select id="set-scope"></select>
         </label>
-        <label class="field">
+        <label class="field server-only">
           <span>Délai par site : <b id="set-timeout-val">8</b> s</span>
           <input id="set-timeout" type="range" min="3" max="20" step="1" value="8">
         </label>
@@ -162,7 +163,7 @@
           <span>Garder l'écran allumé pendant un scan</span>
           <input id="set-wake" type="checkbox" switch>
         </label>
-        <button id="btn-logout" class="btn btn-danger" type="button">DÉCONNEXION</button>
+        <button id="btn-logout" class="btn btn-danger server-only" type="button">DÉCONNEXION</button>
 
         <div class="about">
           <p><b>OSINT//FR</b> <span id="about-version" class="dim"></span></p>
@@ -181,6 +182,7 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="/static/app.js" defer></script>
+  <script src="static/engine.js" defer></script>
+  <script src="static/app.js" defer></script>
 </body>
 </html>

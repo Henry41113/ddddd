@@ -12,12 +12,12 @@ RUN if [ -f /tmp/vendor/maigret/pyproject.toml ]; then pip install /tmp/vendor/m
 
 FROM python:3.12-slim
 ENV PATH=/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
-    OSINT_DATA_DIR=/srv/data OSINT_PORT=8000
+    OSINT_DATA_DIR=/srv/data
 COPY --from=build /venv /venv
 WORKDIR /srv
 COPY app ./app
 RUN useradd --create-home --uid 1000 osint && mkdir -p /srv/data && chown osint:osint /srv/data
 USER osint
 EXPOSE 8000
-HEALTHCHECK --interval=60s --timeout=5s CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/status')" || exit 1
+HEALTHCHECK --interval=60s --timeout=5s CMD python -c "import os,urllib.request;urllib.request.urlopen('http://127.0.0.1:%s/api/status' % (os.getenv('OSINT_PORT') or os.getenv('PORT') or 8000))" || exit 1
 CMD ["python", "-m", "app"]

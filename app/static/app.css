@@ -311,3 +311,8 @@ input[type=range] { accent-color: var(--green); }
   .cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .cards .card.wide { grid-column: 1 / -1; }
 }
+
+/* ---------- mode autonome (sans serveur) ---------- */
+.mode-note { border: 1px dashed rgba(255,197,61,.5); color: var(--fg); padding: 8px 10px; border-radius: 3px; background: rgba(40,28,0,.35); }
+.mode-note b { color: var(--amber); }
+body.mode-static .server-only { display: none !important; }

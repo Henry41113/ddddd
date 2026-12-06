@@ -1,0 +1,29 @@
+# Publie automatiquement la version autonome (sans serveur) sur GitHub Pages
+# à chaque mise à jour de la branche par défaut.
+name: Pages (mode autonome)
+on:
+  push:
+    branches: [claude/osint-multi-source-iphone-5h1ebe, main]
+    paths: ["app/static/**", "scripts/build_pages.sh", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire le site
+        run: ./scripts/build_pages.sh site
+      - name: Publier sur la branche gh-pages
+        run: |
+          cd site
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Pages : ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

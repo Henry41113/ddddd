@@ -61,6 +61,7 @@ const state = {
   trail: [],              // [{q, kind, label}]
   cache: new Map(),       // clé -> events
   status: null,
+  mode: 'server',         // 'server' (API Python) ou 'static' (moteur autonome)
   settings: Object.assign({ scope: 'fr+top', timeout: 8, dep: '', matrix: true, scan: true, wake: true }, store.get('settings', {})),
   history: store.get('history', []),
   dossier: store.get('dossier', []),
@@ -103,7 +104,7 @@ function showLogin(msg) {
 }
 
 async function login(token) {
-  const r = await fetch('/api/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
+  const r = await fetch('api/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
   return r.ok;
 }
 
@@ -122,9 +123,20 @@ async function boot() {
     await login(decodeURIComponent(m[1]));
   }
   try {
-    state.status = await fetch('/api/status', { credentials: 'same-origin' }).then(r => r.json());
+    const r = await fetch('api/status', { credentials: 'same-origin' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    state.status = await r.json();
+    state.mode = 'server';
     setNet(true);
   } catch {
+    // Pas de serveur (GitHub Pages, fichier statique…) : moteur autonome dans le navigateur
+    if (window.OsintEngine) {
+      state.mode = 'static';
+      state.status = { version: OsintEngine.version, authorized: true, scopes: null };
+      setNet(navigator.onLine);
+      startApp();
+      return;
+    }
     setNet(false);
     showLogin('Serveur injoignable');
     return;
@@ -136,6 +148,9 @@ async function boot() {
 function startApp() {
   $('#login').hidden = true;
   $('#app').hidden = false;
+  document.body.classList.toggle('mode-static', state.mode === 'static');
+  $('#mode-note').hidden = state.mode !== 'static';
+  $('#hits-src').textContent = state.mode === 'static' ? 'vérification directe · comptes confirmés' : 'maigret · comptes trouvés';
   fillSettings();
   renderChips();
   renderHistory();
@@ -159,7 +174,7 @@ function startClock() {
 function setNet(ok, busy) {
   const dot = $('#net-dot');
   dot.className = 'dot ' + (busy ? 'busy' : ok ? 'on' : 'off');
-  $('#net-label').textContent = busy ? 'SCAN' : ok ? 'EN LIGNE' : 'HORS LIGNE';
+  $('#net-label').textContent = busy ? 'SCAN' : !ok ? 'HORS LIGNE' : state.mode === 'static' ? 'AUTONOME' : 'EN LIGNE';
 }
 window.addEventListener('online', () => setNet(true));
 window.addEventListener('offline', () => setNet(false));
@@ -186,7 +201,7 @@ function onInput() {
   if (!q) { state.detected = null; renderChips(); return; }
   detectTimer = setTimeout(async () => {
     try {
-      const d = await api('/api/detect?q=' + encodeURIComponent(q));
+      const d = state.mode === 'static' ? OsintEngine.detect(q) : await api('api/detect?q=' + encodeURIComponent(q));
       if ($('#q').value.trim() === q) { state.detected = d.type; renderChips(); }
     } catch { /* ignore */ }
   }, 180);
@@ -279,8 +294,26 @@ async function search(q, kind = state.kind, { fromTrail = false, force = false }
 
   const params = new URLSearchParams({ q, type: kind, scope: state.settings.scope, timeout: state.settings.timeout, dep: state.settings.dep });
   let gotDone = false;
+  if (state.mode === 'static') {
+    const onEv = ev => {
+      if (state.running !== ctrl) return; // recherche annulée ou remplacée
+      state.current.events.push(ev);
+      handleEvent(ev, false);
+      if (ev.type === 'done') gotDone = true;
+    };
+    ctrl.signal.addEventListener('abort', () => logLine({ module: 'core', level: 'warn', msg: 'scan interrompu' }));
+    try { await OsintEngine.run(q, kind === 'auto' ? null : kind, { dep: state.settings.dep }, onEv); }
+    catch (e) { logLine({ module: 'core', level: 'err', msg: e.message }); }
+    finally {
+      if (state.running === ctrl) { state.running = null; setRunning(false); }
+      if (gotDone) state.cache.set(key, state.current.events);
+      addHistory(q, kind, state.current.events);
+      if (!fromTrail) renderTrail();
+    }
+    return;
+  }
   try {
-    const resp = await fetch('/api/search?' + params, { credentials: 'same-origin', signal: ctrl.signal, headers: { Accept: 'text/event-stream' } });
+    const resp = await fetch('api/search?' + params, { credentials: 'same-origin', signal: ctrl.signal, headers: { Accept: 'text/event-stream' } });
     if (resp.status === 401) { showLogin(); return; }
     if (!resp.ok || !resp.body) throw new Error('HTTP ' + resp.status);
     const reader = resp.body.getReader();
@@ -558,7 +591,7 @@ function bindUI() {
   $('#set-matrix').addEventListener('change', e => { state.settings.matrix = e.target.checked; saveSettings(); });
   $('#set-scan').addEventListener('change', e => { state.settings.scan = e.target.checked; saveSettings(); });
   $('#set-wake').addEventListener('change', e => { state.settings.wake = e.target.checked; saveSettings(); });
-  $('#btn-logout').addEventListener('click', async () => { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); showLogin(); });
+  $('#btn-logout').addEventListener('click', async () => { await fetch('api/logout', { method: 'POST', credentials: 'same-origin' }); showLogin(); });
 
   $('#history-clear').addEventListener('click', () => { if (confirm('Effacer tout l\'historique ?')) { state.history = []; store.set('history', []); renderHistory(); } });
   $('#dossier-clear').addEventListener('click', () => { if (confirm('Vider le dossier ?')) { state.dossier = []; store.set('dossier', []); renderDossier(); } });
@@ -625,12 +658,13 @@ $('#login-form').addEventListener('submit', async e => {
   e.preventDefault();
   const ok = await login($('#login-token').value.trim());
   if (!ok) { $('#login-error').textContent = '✕ jeton refusé'; return; }
-  state.status = await fetch('/api/status', { credentials: 'same-origin' }).then(r => r.json());
+  state.status = await fetch('api/status', { credentials: 'same-origin' }).then(r => r.json());
+  state.mode = 'server';
   startApp();
 });
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
-  navigator.serviceWorker.register('/sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
 // Jeton collé dans l'URL d'une page déjà ouverte

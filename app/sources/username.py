@@ -21,6 +21,8 @@ SCOPES = {
     "all": "Tous (15 000+ sites, long)",
 }
 DEFAULT_SCOPE = "fr+top"
+if config.LOW_MEMORY:
+    SCOPES.pop("all", None)
 
 _db = None
 _db_lock = asyncio.Lock()
