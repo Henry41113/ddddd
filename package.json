@@ -9,7 +9,8 @@
     "start": "node server/index.js",
     "demo": "node server/index.js --demo",
     "check": "node server/cli/check.js",
-    "test": "node --test test/*.test.js && cd vision && python3 -m unittest -q test_stats_parser"
+    "test": "node --test test/*.test.js && cd vision && python3 -m unittest -q test_stats_parser",
+    "build:preview": "node scripts/build-preview.mjs"
   },
   "engines": {
     "node": ">=22"
