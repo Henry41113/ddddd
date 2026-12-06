@@ -1,0 +1,15 @@
+services:
+  osint:
+    build: .
+    image: osint-fr:latest
+    container_name: osint-fr
+    ports:
+      - "8000:8000"
+    environment:
+      # Jeton d'accès (laisser vide = généré et conservé dans ./data/token.txt)
+      - OSINT_TOKEN=${OSINT_TOKEN:-}
+      # Adresse que l'iPhone utilisera (affichée dans le QR code), ex : http://192.168.1.20:8000
+      - OSINT_PUBLIC_URL=${OSINT_PUBLIC_URL:-}
+    volumes:
+      - ./data:/srv/data
+    restart: unless-stopped

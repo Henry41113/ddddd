@@ -1,0 +1,4 @@
+[submodule "vendor/maigret"]
+	path = vendor/maigret
+	url = https://github.com/soxoj/maigret
+	shallow = true
