@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Audio de la vidéo « Opinion impopulaire » : bruitages synthétisés + voix off optionnelle.
 
-Étapes :
-  python3 audio_opinion.py piper       # voix gratuite locale (Piper, voix « siwis ») -> audio/opinion/line_*.mp3
-  python3 audio_opinion.py durations   # si audio/opinion/line_0..7.mp3 existent : cale les scènes sur la voix
-  python3 make_formats.py opinion_goty  # rend la vidéo avec ces durées
-  python3 audio_opinion.py mix          # bruitages (+ voix) + couverture -> video/publication/opinion_goty.mp4
+Étapes (nom = opinion_goty par défaut, ou opinion_sims) :
+  python3 audio_opinion.py piper [nom]      # voix gratuite locale (Piper, voix « siwis ») -> audio/opinion/line_*.mp3
+  python3 audio_opinion.py durations [nom] # si audio/opinion/line_0..7.mp3 existent : cale les scènes sur la voix
+  python3 make_formats.py <nom>          # rend la vidéo avec ces durées
+  python3 audio_opinion.py mix [nom]    # bruitages (+ voix) + couverture -> video/publication/opinion_goty.mp4
 
 Sans fichiers de voix, la vidéo sort avec les seuls bruitages (à compléter par une musique TikTok).
 Les bruitages sont générés par ffmpeg (aucun son externe, donc aucun problème de droits).
@@ -16,26 +16,41 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+NAME = "opinion_goty"
 ADIR = os.path.join(ROOT, "audio", "opinion")
 SRC = os.path.join(ROOT, "video", "formats", "opinion_goty.mp4")
 OUT = os.path.join(ROOT, "video", "publication", "opinion_goty.mp4")
-N_LINES = 8
 PAD = 0.35          # respiration après chaque phrase
 MIN_SCENE = 1.4     # durée minimale d'une scène (lecture)
 HERO_T = 2.3        # image de couverture (accroche entièrement affichée)
 
 # Texte de la voix off : une phrase par scène, tutoiement comme à l'écran, « en ligne » plutôt que « online ».
-LINES = [  # orthographe phonétique pour la synthèse vocale (le texte à l'écran reste normal)
-    "Opinion impopulaire : Jé Té A six ne mérite pas d'être jeu de l'année.",
-    "Je vais te le prouver.",
-    "Un : trente images par seconde. Même sur Pé Èsse 5 Pro. En 2026.",
-    "Deux : impossible de rejouer une mission. Jé Té A cinq le faisait dès 2013.",
-    "Trois. Pas de version PC, pas de mode en ligne.",
-    "Et Rockstar l'avoue : pas eu le temps de faire les fléchettes. Après treize années d'attente.",
-    "Mon jeu de l'année, c'est Rézidènte Ivil Réquiem.",
-    "Prouve-moi que j'ai tort en commentaire.",
-]
-PIPER_MODEL = os.path.join(ADIR, "piper", "fr_FR-siwis-medium.onnx")  # rhasspy/piper-voices (Hugging Face)
+VOICES = {  # orthographe phonétique pour la synthèse vocale (le texte à l'écran reste normal)
+    "opinion_goty": [
+        "Opinion impopulaire : Jé Té A six ne mérite pas d'être jeu de l'année.",
+        "Je vais te le prouver.",
+        "Un : trente images par seconde. Même sur Pé Èsse 5 Pro. En 2026.",
+        "Deux : impossible de rejouer une mission. Jé Té A cinq le faisait dès 2013.",
+        "Trois. Pas de version PC, pas de mode en ligne.",
+        "Et Rockstar l'avoue : pas eu le temps de faire les fléchettes. Après treize années d'attente.",
+        "Mon jeu de l'année, c'est Rézidènte Ivil Réquiem.",
+        "Prouve-moi que j'ai tort en commentaire.",
+    ],
+    "opinion_sims": [
+        "Jé Té A six, c'est Les Simmse. Et je peux le prouver.",
+        "Regarde bien.",
+        "Au début du jeu, tu bricoles à la maison.",
+        "Tu vas à la salle de sport, pour garder la forme.",
+        "Tu médites. Oui. Tu médites.",
+        "Tu laisses ton couple seul une journée ? La relation baisse.",
+        "Et le soir, tu dois rentrer dormir.",
+        "Treize années d'attente, pour jouer aux Simmse, à Miami.",
+        "Dis-moi que j'ai tort en commentaire.",
+    ],
+}
+LINES = VOICES[NAME]
+TWIST_SFX = {"opinion_goty": "boom", "opinion_sims": "tape"}  # bruitage de la chute
+PIPER_MODEL = os.path.join(ROOT, "audio", "opinion", "piper", "fr_FR-siwis-medium.onnx")  # rhasspy/piper-voices (Hugging Face)
 PIPER_SPEED = 0.9   # length_scale < 1 = débit plus rapide, plus « TikTok »
 
 SFX = {  # nom -> expression aevalsrc (mono, 44,1 kHz) et durée
@@ -43,8 +58,20 @@ SFX = {  # nom -> expression aevalsrc (mono, 44,1 kHz) et durée
     "boom": ("0.9*sin(2*PI*t*(70-40*t))*exp(-3.5*t)+0.25*sin(2*PI*t*140)*exp(-9*t)", 1.1),
     "hit": ("0.8*sin(2*PI*t*(190-60*t))*exp(-16*t)", 0.35),
     "pop": ("0.6*sin(2*PI*t*880)*exp(-11*t)+0.3*sin(2*PI*t*1320)*exp(-14*t)", 0.4),
+    "tape": ("0.7*sin(2*PI*(420*t-260*t*t))*(1-t/0.8)", 0.8),  # disque qui ralentit (« record stop »)
 }
-GAIN_DB = {"whoosh": -20, "boom": -7, "hit": -11, "pop": -17}
+GAIN_DB = {"whoosh": -20, "boom": -7, "hit": -11, "pop": -17, "tape": -9}
+
+
+def select(name):
+    """Choisit la vidéo traitée (dossiers, texte de voix)."""
+    global NAME, ADIR, SRC, OUT, LINES
+    import make_formats
+    NAME = name
+    ADIR = os.path.join(ROOT, "audio", make_formats.HOT[name]["audio_dir"])
+    SRC = os.path.join(ROOT, "video", "formats", f"{name}.mp4")
+    OUT = os.path.join(ROOT, "video", "publication", f"{name}.mp4")
+    LINES = VOICES[name]
 
 
 def run(cmd):
@@ -62,7 +89,7 @@ def line_path(i):
 
 
 def have_voice():
-    return all(os.path.exists(line_path(i)) for i in range(N_LINES))
+    return all(os.path.exists(line_path(i)) for i in range(len(LINES)))
 
 
 def make_sfx():
@@ -80,9 +107,8 @@ def make_sfx():
 
 
 def scene_starts():
-    import make_formats  # noqa: E402  (lit audio/opinion/durations.json s'il existe)
-    starts, total = make_formats.op_starts()
-    return starts, total
+    import make_formats  # lit audio/<dossier>/durations.json s'il existe
+    return make_formats.hot_starts(NAME)
 
 
 def cmd_piper():
@@ -106,9 +132,9 @@ def cmd_piper():
 
 def cmd_durations():
     if not have_voice():
-        sys.exit("Fichiers de voix manquants : audio/opinion/line_0.mp3 à line_7.mp3")
+        sys.exit(f"Fichiers de voix manquants dans {ADIR}")
     scenes, lines = [], []
-    for i in range(N_LINES):
+    for i in range(len(LINES)):
         d = duration(line_path(i))
         lines.append(round(d, 3))
         scenes.append(round(max(MIN_SCENE, d + PAD), 3))
@@ -121,13 +147,15 @@ def cmd_durations():
 def cmd_mix():
     make_sfx()
     starts, total = scene_starts()
+    n = len(starts)  # accroche, transition, arguments, chute, appel
+    tick = "pop" if NAME == "opinion_sims" else "hit"
     events = [("boom", starts[0]), ("whoosh", starts[1]), ("whoosh", starts[2]), ("boom", starts[2] + 0.1)]
-    for i in range(2, 6):
-        events.append(("hit", starts[i] + 0.05))
+    for i in range(2, n - 2):
+        events.append((tick, starts[i] + 0.05))
         if i > 2:
             events.append(("whoosh", starts[i]))
-    events += [("whoosh", starts[6]), ("boom", starts[6]), ("whoosh", starts[7]),
-               ("pop", starts[7] + 0.3), ("pop", starts[7] + 0.4)]
+    events += [("whoosh", starts[n - 2]), (TWIST_SFX[NAME], starts[n - 2]), ("whoosh", starts[n - 1]),
+               ("pop", starts[n - 1] + 0.3), ("pop", starts[n - 1] + 0.4)]
     inputs, filters, labels = ["-i", SRC], [], []
     k = 1
     for name, t0 in events:
@@ -139,7 +167,7 @@ def cmd_mix():
         k += 1
     voice = have_voice()
     if voice:
-        for i in range(N_LINES):
+        for i in range(len(LINES)):
             inputs += ["-i", line_path(i)]
             ms = int((starts[i] + 0.05) * 1000)
             filters.append(f"[{k}:a]aresample=44100,adelay={ms}|{ms}[v{k}]")
@@ -161,4 +189,5 @@ def cmd_mix():
 
 
 if __name__ == "__main__":
+    select(sys.argv[2] if len(sys.argv) > 2 else "opinion_goty")
     {"piper": cmd_piper, "durations": cmd_durations, "mix": cmd_mix}[sys.argv[1] if len(sys.argv) > 1 else "mix"]()

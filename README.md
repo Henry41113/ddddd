@@ -121,3 +121,18 @@ python3 audio_opinion.py mix          # voix + bruitages synthétisés + couvert
 - **Légende proposée :** « Opinion impopulaire : GTA 6 ne mérite pas d'être jeu de l'année 🏆❌ 30 fps, aucune mission
   rejouable, ni PC ni online… Change mon avis en commentaire 👇 Sources : Numerama, GamesRadar+, IGN, VGC.
   #gta6 #gameawards #opinionimpopulaire #jeuxvideo #gamingfr »
+
+## Variante « WTF » : « GTA 6, c'est Les Sims » (`video/publication/opinion_sims.mp4`, 24 s)
+
+Même principe, ton absurde : 5 vraies mécaniques du jeu cochées comme une liste des Sims
+(bricoler à la maison, salle de sport, méditation, entretien du couple, rentrer dormir),
+chute « 13 ans d'attente… pour Les Sims à Miami », boutons TEAM SIMS / TEAM GTA.
+Sources à l'écran : jeuxvideo.com, GGRecon, joueurs sur r/GTA6.
+
+```bash
+python3 audio_opinion.py piper opinion_sims && python3 audio_opinion.py durations opinion_sims
+python3 make_formats.py opinion_sims && python3 audio_opinion.py mix opinion_sims
+```
+
+Légende proposée : « GTA 6 c'est Les Sims et personne n'ose le dire 💀 Bricolage, salle de sport, méditation…
+Dis-moi que j'ai tort 👇 #gta6 #lessims #gaming #jeuxvideo #gamingfr »

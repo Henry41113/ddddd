@@ -830,138 +830,192 @@ def make_face_a_face(name, hook=1.5, row=2.0, win=1.0, outro=1.5):
 
 
 
-# ================================================================== 8. OPINION IMPOPULAIRE (≈ 26 s)
-# Format « hot take » : prise de position à contre-courant, arguments vrais et sourcés, appel au débat.
-# Les durées de scènes suivent la voix off : audio/opinion/durations.json (écrit par voix_opinion.py).
-OP_ARGS = [
-    ("30 FPS MAX", "même sur PS5 Pro, en 2026", "Sources : Numerama, Digital Foundry"),
-    ("AUCUNE MISSION REJOUABLE", "GTA 5 le permettait dès 2013", "Source : GamesRadar+"),
-    ("NI PC, NI ONLINE", "aucune annonce de Rockstar", "Source : IGN, 02/12/2026"),
-    ("« PAS LE TEMPS »", "Rockstar sur les fléchettes… après 13 ans d'attente", "Source : VGC, 19/11/2026"),
-]
-OP_DEFAULT = [4.3, 1.6, 3.4, 4.1, 2.6, 4.2, 3.2, 3.4]  # accroche, preuve, 4 arguments, choix, appel
-OP_DUR_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "audio", "opinion", "durations.json")
+# ================================================================== 8. OPINIONS À CONTRE-COURANT (« hot takes »)
+# Prise de position qui fait réagir, arguments vrais et sourcés, appel au débat.
+# Scènes : accroche, transition, N arguments, chute, appel. Les durées suivent la voix off :
+# audio/<dossier>/durations.json (écrit par audio_opinion.py durations <nom>).
+HOT = {
+    "opinion_goty": dict(
+        audio_dir="opinion", accent=RED, accent2=ORANGE, icon="cross",
+        stamp=("OPINION IMPOPULAIRE", RED, WHITE),
+        hook=[("GTA 6", 230, None), ("NE MÉRITE PAS", 120, None), ("D'ÊTRE JEU", 135, "hot"),
+              ("DE L'ANNÉE", 135, "hot")],
+        hook_caption="(désolé les fans)",
+        proof=("JE VAIS TE", "LE PROUVER."),
+        header=("GTA 6 JEU DE L'ANNÉE ?", "NON."),
+        args=[("30 FPS MAX", "même sur PS5 Pro, en 2026", "Sources : Numerama, Digital Foundry"),
+              ("AUCUNE MISSION REJOUABLE", "GTA 5 le permettait dès 2013", "Source : GamesRadar+"),
+              ("NI PC, NI ONLINE", "aucune annonce de Rockstar", "Source : IGN, 02/12/2026"),
+              ("« PAS LE TEMPS »", "Rockstar sur les fléchettes… après 13 ans d'attente", "Source : VGC, 19/11/2026")],
+        twist=dict(trophy=True, lines=[("MON JEU DE L'ANNÉE :", 84, None), ("RESIDENT EVIL", 120, "gold"),
+                                       ("REQUIEM", 140, "gold")], caption="nommé aux Game Awards 2026"),
+        cta=("PROUVE-MOI", "QUE J'AI TORT", ("D'ACCORD", GREEN), ("PAS D'ACCORD", RED)),
+        default=[4.3, 1.6, 3.4, 4.1, 2.6, 4.2, 3.2, 3.4]),
+    "opinion_sims": dict(
+        audio_dir="opinion_sims", accent=GREEN, accent2=PINK, icon="check",
+        stamp=("WTF ?!", GREEN, BLACK),
+        hook=[("GTA 6", 240, None), ("C'EST", 130, None), ("LES SIMS.", 190, "hot")],
+        hook_caption="(et je peux le prouver)",
+        proof=("REGARDE", "BIEN."),
+        header=("UN JEU DE GANGSTERS ?", "LES SIMS."),
+        args=[("BRICOLER À LA MAISON", "dès le début du jeu", "Source : jeuxvideo.com"),
+              ("ALLER À LA SALLE DE SPORT", "pour garder la forme", "Source : GGRecon"),
+              ("MÉDITER", "oui, oui : méditer", "Source : GGRecon"),
+              ("GÉRER TON COUPLE", "1 jour sans l'autre = la relation baisse", "Source : joueurs, r/GTA6"),
+              ("RENTRER DORMIR", "le soir, retour à la maison", "Source : joueurs, r/GTA6")],
+        twist=dict(trophy=False, lines=[("13 ANS D'ATTENTE…", 100, None), ("POUR LES SIMS", 140, "hot"),
+                                        ("À MIAMI.", 160, "hot")], caption="(je plaisante… ou pas)"),
+        cta=("DIS-MOI", "QUE J'AI TORT", ("TEAM SIMS", GREEN), ("TEAM GTA", RED)),
+        default=[3.6, 1.2, 2.4, 3.0, 2.6, 3.2, 2.6, 3.2, 2.4]),
+}
+ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
-def op_durations():
-    if os.path.exists(OP_DUR_FILE):
-        with open(OP_DUR_FILE) as f:
+def hot_durations(name):
+    path = os.path.join(ROOT_DIR, "audio", HOT[name]["audio_dir"], "durations.json")
+    if os.path.exists(path):
+        with open(path) as f:
             return json.load(f)["scenes"]
-    return OP_DEFAULT
+    return HOT[name]["default"]
 
 
-def op_starts():
+def hot_starts(name):
     st, t = [], 0.0
-    for d in op_durations():
+    for d in hot_durations(name):
         st.append(t)
         t += d
     return st, t
 
 
-def op_arg_card(i, dim):
+def op_starts():  # compatibilité (ancienne API de la vidéo « jeu de l'année »)
+    return hot_starts("opinion_goty")
+
+
+def hot_card(name, i, dim):
     def make():
-        title, sub, src = OP_ARGS[i]
+        spec = HOT[name]
+        title, sub, src = spec["args"][i]
+        col = spec["accent"]
         w, h = SAFE_W, 150
-        card = rounded(w, h, 30, ((22, 10, 16) if dim else (34, 12, 20)) + (235,))
+        card = rounded(w, h, 30, ((14, 16, 20) if dim else (20, 26, 30)) + (235,))
         d = ImageDraw.Draw(card)
-        d.rounded_rectangle([0, 0, w - 1, h - 1], radius=30, outline=(RED if not dim else (110, 30, 40)) + (255,),
-                            width=4)
-        d.ellipse([22, 33, 106, 117], fill=RED + (255,))
-        cross_mark(d, 64, 75, 20, WHITE, width=11)
+        edge = col if not dim else tuple(int(c * 0.45) for c in col)
+        d.rounded_rectangle([0, 0, w - 1, h - 1], radius=30, outline=edge + (255,), width=4)
+        d.ellipse([22, 33, 106, 117], fill=col + (255,))
+        mark = check_mark if spec["icon"] == "check" else cross_mark
+        mark(d, 64, 75, 20, WHITE if col != GREEN else BLACK, width=11)
         t_im = text_img(title, 50, WHITE)
         sc = min(1.0, (w - 150) / t_im.width)
         if sc < 1:
             t_im = t_im.resize((int(t_im.width * sc), int(t_im.height * sc)), Image.BICUBIC)
         card.alpha_composite(t_im, (126, 8))
-        s_im = text_img(sub, 30, (230, 210, 215), weight="semibold")
+        s_im = text_img(sub, 30, (225, 225, 230), weight="semibold")
         sc = min(1.0, (w - 150) / s_im.width)
         if sc < 1:
             s_im = s_im.resize((int(s_im.width * sc), int(s_im.height * sc)), Image.BICUBIC)
         card.alpha_composite(s_im, (128, 70))
-        card.alpha_composite(text_img(src, 21, (170, 140, 150), weight="semibold"), (128, 108))
+        card.alpha_composite(text_img(src, 21, (160, 160, 170), weight="semibold"), (128, 108))
         if dim:
             card.putalpha(card.getchannel("A").point(lambda v: int(v * 0.6)))
         return card
-    return once(("opcard", i, dim), make)
+    return once(("hotcard", name, i, dim), make)
 
 
 def op_button(label, color, lit):
     def make():
-        b = rounded(380, 112, 56, (color if lit else (16, 10, 20)) + (255 if lit else 235,))
-        d = ImageDraw.Draw(b)
-        d.rounded_rectangle([0, 0, 379, 111], radius=56, outline=color + (255,), width=6)
         tim = text_img(label, 48, WHITE if lit else color, 5 if lit else 0, BLACK)
-        b.alpha_composite(tim, ((380 - tim.width) // 2, (112 - tim.height) // 2))
+        bw = max(380, tim.width + 60)
+        b = rounded(bw, 112, 56, (color if lit else (16, 10, 20)) + (255 if lit else 235,))
+        d = ImageDraw.Draw(b)
+        d.rounded_rectangle([0, 0, bw - 1, 111], radius=56, outline=color + (255,), width=6)
+        b.alpha_composite(tim, ((bw - tim.width) // 2, (112 - tim.height) // 2))
         return b
     return once(("opbtn", label, lit), make)
 
 
-def op_draw(img, t):
-    starts, total = op_starts()
-    k = max(i for i, s0 in enumerate(starts) if s0 <= t + 1e-9)
-    lt = t - starts[k]
-    if k == 0:  # accroche
-        stamp = pill_img("OPINION IMPOPULAIRE", 52, RED, WHITE)
-        paste_c(img, stamp, SAFE_CX, 360, (2.2 - 1.2 * ease_out_cubic(phase(lt, 0, 0.18))) * fit(stamp),
-                phase(lt, 0, 0.05), angle=-4)
-        chroma_title("GTA 6", 230, 545, img, 0.15, lt)
-        chroma_title("NE MÉRITE PAS", 120, 715, img, 0.35, lt)
-        chroma_title("D'ÊTRE JEU", 135, 855, img, 0.6, lt, colors=(ORANGE, RED))
-        chroma_title("DE L'ANNÉE", 135, 990, img, 0.75, lt, colors=(ORANGE, RED))
-        caption(img, "(désolé les fans)", 46, 1125, 1.5, lt)
-        flash_overlay(img, RED, 0.35 * (1 - phase(lt, 0, 0.3)))
-        return
-    if k == 1:  # « je vous le prouve »
-        chroma_title("JE VAIS TE", 140, 700, img, 0.0, lt)
-        chroma_title("LE PROUVER.", 140, 860, img, 0.12, lt, colors=(ORANGE, RED))
-        return
-    if k <= 5:  # arguments qui s'empilent
-        chroma_title("GTA 6 JEU DE L'ANNÉE ?", 84, 285, img, 0.0, t - starts[2], colors=(CYAN, RED))
-        non = shadow_text("NON.", 120, WHITE, RED)
-        st2 = t - starts[2]
-        paste_c(img, non, SAFE_CX, 420, (2.0 - 1.0 * ease_out_cubic(phase(st2, 0.1, 0.18))) if st2 >= 0.1 else 0,
-                angle=-6)
-        n = k - 2  # argument courant
-        for i in range(n + 1):
-            card = op_arg_card(i, dim=i < n)
-            a_t = t - starts[2 + i]
-            x = SAFE_CX + 160 * (1 - ease_out_cubic(phase(a_t, 0.05, 0.3)))
-            paste_c(img, card, x, 590 + i * 175, ease_out_back(phase(a_t, 0.05, 0.3)) * 0.12 + 0.88,
-                    phase(a_t, 0.05, 0.12))
-        flash_overlay(img, RED, 0.22 * (1 - phase(lt, 0, 0.25)))
-        return
-    if k == 6:  # mon choix
-        troph = once("op_trophy", lambda: medallion("trophy", GOLD))
-        paste_c(img, troph, SAFE_CX, 470, 0.85 * pop(lt, 0.0), angle=5 * math.sin(t * 3))
-        chroma_title("MON JEU DE L'ANNÉE :", 84, 730, img, 0.15, lt)
-        chroma_title("RESIDENT EVIL", 120, 870, img, 0.35, lt, colors=(GOLD, RED))
-        chroma_title("REQUIEM", 140, 1010, img, 0.5, lt, colors=(GOLD, RED))
-        caption(img, "nommé aux Game Awards 2026", 40, 1150, 0.9, lt)
-        flash_overlay(img, GOLD, 0.3 * (1 - phase(lt, 0, 0.3)))
-        return
-    # appel au débat
-    chroma_title("PROUVE-MOI", 140, 560, img, 0.0, lt)
-    chroma_title("QUE J'AI TORT", 120, 700, img, 0.12, lt, colors=(ORANGE, RED))
-    blink = int(t / BEAT) % 2
-    paste_c(img, op_button("D'ACCORD", GREEN, blink == 0), SAFE_CX - 215, 900, pop(lt, 0.3))
-    paste_c(img, op_button("PAS D'ACCORD", RED, blink == 1), SAFE_CX + 215, 900, pop(lt, 0.4))
-    caption(img, "Réponds en *commentaire* ↓", 54, 1080, 0.6, lt)
+def make_hot(name):
+    spec = HOT[name]
+    acc, acc2 = spec["accent"], spec["accent2"]
+    n_args = len(spec["args"])
+    palette = {None: (CYAN, PINK), "hot": (acc, acc2 if acc2 != acc else RED), "gold": (GOLD, RED)}
 
+    def draw(img, t):
+        starts, total = hot_starts(name)
+        k = max(i for i, s0 in enumerate(starts) if s0 <= t + 1e-9)
+        lt = t - starts[k]
+        if k == 0:  # accroche
+            text, bg, fg = spec["stamp"]
+            stamp = pill_img(text, 58, bg, fg)
+            paste_c(img, stamp, SAFE_CX, 360, (2.2 - 1.2 * ease_out_cubic(phase(lt, 0, 0.18))) * fit(stamp),
+                    phase(lt, 0, 0.05), angle=-4 + 2 * math.sin(t * 9))
+            ys = [545, 715, 855, 990] if len(spec["hook"]) == 4 else [560, 760, 930]
+            for j, (txt, size, pal) in enumerate(spec["hook"]):
+                chroma_title(txt, size, ys[j], img, 0.15 + 0.2 * j, lt, colors=palette[pal])
+            caption(img, spec["hook_caption"], 46, ys[-1] + 135, 1.5, lt)
+            flash_overlay(img, acc, 0.35 * (1 - phase(lt, 0, 0.3)))
+            return
+        if k == 1:  # transition
+            a, b = spec["proof"]
+            chroma_title(a, 140, 700, img, 0.0, lt)
+            chroma_title(b, 140, 860, img, 0.12, lt, colors=palette["hot"])
+            return
+        if k <= 1 + n_args:  # arguments qui s'empilent
+            q, verdict = spec["header"]
+            st2 = t - starts[2]
+            chroma_title(q, 84, 285, img, 0.0, st2, colors=(CYAN, acc))
+            v_im = shadow_text(verdict, 120, WHITE, acc)
+            paste_c(img, v_im, SAFE_CX, 420,
+                    ((2.0 - 1.0 * ease_out_cubic(phase(st2, 0.1, 0.18))) if st2 >= 0.1 else 0) * fit(v_im),
+                    angle=-6)
+            n = k - 2
+            gap = 175 if n_args <= 4 else 160
+            for i in range(n + 1):
+                a_t = t - starts[2 + i]
+                x = SAFE_CX + 160 * (1 - ease_out_cubic(phase(a_t, 0.05, 0.3)))
+                paste_c(img, hot_card(name, i, dim=i < n), x, 590 + i * gap,
+                        ease_out_back(phase(a_t, 0.05, 0.3)) * 0.12 + 0.88, phase(a_t, 0.05, 0.12))
+            flash_overlay(img, acc, 0.22 * (1 - phase(lt, 0, 0.25)))
+            return
+        if k == 2 + n_args:  # chute
+            tw = spec["twist"]
+            y0 = 730
+            if tw["trophy"]:
+                troph = once("op_trophy", lambda: medallion("trophy", GOLD))
+                paste_c(img, troph, SAFE_CX, 470, 0.85 * pop(lt, 0.0), angle=5 * math.sin(t * 3))
+            else:
+                y0 = 620
+            ys = [y0, y0 + 140, y0 + 280]
+            for j, (txt, size, pal) in enumerate(tw["lines"]):
+                chroma_title(txt, size, ys[j], img, 0.15 + 0.2 * j, lt, colors=palette[pal])
+            caption(img, tw["caption"], 40, ys[-1] + 140, 0.9, lt)
+            flash_overlay(img, GOLD if tw["trophy"] else acc, 0.3 * (1 - phase(lt, 0, 0.3)))
+            return
+        a, b, (l1, c1), (l2, c2) = spec["cta"]  # appel au débat
+        chroma_title(a, 140, 560, img, 0.0, lt)
+        chroma_title(b, 120, 700, img, 0.12, lt, colors=palette["hot"])
+        blink = int(t / BEAT) % 2
+        b1, b2 = op_button(l1, c1, blink == 0), op_button(l2, c2, blink == 1)
+        half = (b1.width + b2.width) / 4 + 15
+        paste_c(img, b1, SAFE_CX - half, 900, pop(lt, 0.3) * min(1.0, SAFE_W / (b1.width + b2.width + 30)))
+        paste_c(img, b2, SAFE_CX + half, 900, pop(lt, 0.4) * min(1.0, SAFE_W / (b1.width + b2.width + 30)))
+        caption(img, "Réponds en *commentaire* ↓", 54, 1080, 0.6, lt)
 
-def op_shake(t):
-    starts, _ = op_starts()
-    return shake_at(t, [starts[0], starts[2] + 0.1, starts[6]], amp=16)
+    def shake(t):
+        starts, _ = hot_starts(name)
+        return shake_at(t, [starts[0], starts[2] + 0.1, starts[2 + n_args]], amp=16)
+
+    starts, total = hot_starts(name)
+    return Fmt(name, total + 0.4, lambda: NewsRoom(accent=acc, accent2=acc2), draw, starts=starts, shake=shake)
 
 
 def make_opinion():
-    starts, total = op_starts()
-    return Fmt("opinion_goty", total + 0.4, lambda: NewsRoom(accent=RED, accent2=ORANGE), op_draw,
-               starts=starts, shake=op_shake)
+    return make_hot("opinion_goty")
 
 # ================================================================== registre & main
 FORMATS = {name: (lambda n=name: make_flash(n)) for name in FLASHES}
 FORMATS.update({
     "opinion_goty": make_opinion,
+    "opinion_sims": lambda: make_hot("opinion_sims"),
     "vrai_faux": lambda: make_vrai_faux("vrai_faux"),
     "face_a_face": lambda: make_face_a_face("face_a_face"),
     # versions plus lentes, calées sur la voix off (voir voix_off.py)
