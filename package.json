@@ -1,0 +1,20 @@
+{
+  "name": "gta6-live-stats",
+  "version": "1.0.0",
+  "description": "Tableau de bord en direct de tes statistiques GTA VI sur PS5 (PSN, trophées, captures, OCR Remote Play)",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "node server/index.js",
+    "demo": "node server/index.js --demo",
+    "check": "node server/cli/check.js",
+    "test": "node --test test/*.test.js && cd vision && python3 -m unittest -q test_stats_parser"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "ws": "^8.18.3"
+  }
+}

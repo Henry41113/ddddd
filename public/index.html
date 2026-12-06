@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GTA VI · Stats en direct</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="toasts" aria-live="polite"></div>
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">VI</div>
+      <div>
+        <h1>Stats en direct</h1>
+        <p class="sub"><span id="playerName">—</span> · <span id="trophyLevel"></span></p>
+      </div>
+    </div>
+    <div class="live" id="liveBadge"><span class="dot"></span><span id="liveText">Connexion…</span></div>
+  </header>
+
+  <div id="demoBanner" class="banner" hidden></div>
+
+  <main>
+    <section class="hero card" aria-label="Partie en cours">
+      <div class="hero-status">
+        <p class="label">Statut</p>
+        <p class="hero-title" id="presenceTitle">—</p>
+        <p class="muted" id="presenceDetail"></p>
+      </div>
+      <div class="tiles">
+        <div class="tile"><p class="label">Session en cours</p><p class="value mono" id="sessionTimer">—</p><p class="hint" id="sessionHint"></p></div>
+        <div class="tile"><p class="label">Temps de jeu total</p><p class="value mono" id="totalTime">—</p><p class="hint" id="totalHint"></p></div>
+        <div class="tile"><p class="label">Trophées</p><p class="value" id="trophyCount">—</p><p class="hint" id="trophyHint"></p></div>
+        <div class="tile"><p class="label">Histoire</p><p class="value" id="storyValue">—</p><p class="hint" id="storyHint"></p></div>
+      </div>
+    </section>
+
+    <section class="card hud" aria-label="HUD en direct">
+      <div class="card-head"><h2>HUD en direct</h2><span class="tag" id="hudSource">agent vision</span></div>
+      <div class="hud-grid">
+        <div><p class="label">Argent</p><p class="value cash mono" id="hudCash">—</p><p class="hint" id="hudCashDelta"></p></div>
+        <div><p class="label">Recherché</p><p class="stars" id="hudWanted" aria-label="Niveau de recherche"></p></div>
+        <div><p class="label">Santé</p><div class="meter"><span id="hudHealth"></span></div><p class="hint" id="hudHealthTxt"></p></div>
+        <div><p class="label">Armure</p><div class="meter armor"><span id="hudArmor"></span></div><p class="hint" id="hudArmorTxt"></p></div>
+      </div>
+      <figure class="chart">
+        <figcaption>Argent sur la session <span class="muted" id="cashRange"></span></figcaption>
+        <div class="chart-box" id="cashChart"></div>
+      </figure>
+    </section>
+
+    <section class="card trophies" aria-label="Trophées">
+      <div class="card-head">
+        <h2>Trophées</h2>
+        <label class="toggle"><input type="checkbox" id="spoilers"> Afficher les trophées cachés</label>
+      </div>
+      <div class="grades" id="grades"></div>
+      <h3>Compteurs en direct <span class="muted">(progression suivie par la PS5)</span></h3>
+      <div id="counters" class="counters"></div>
+      <h3>Tous les trophées</h3>
+      <div class="filters" role="tablist">
+        <button data-filter="all" class="on">Tous</button>
+        <button data-filter="earned">Obtenus</button>
+        <button data-filter="locked">À obtenir</button>
+      </div>
+      <ul id="trophyList" class="trophy-list"></ul>
+    </section>
+
+    <section class="card story" aria-label="Histoire">
+      <div class="card-head"><h2>Avancement de l'histoire</h2></div>
+      <ol id="storySteps" class="steps"></ol>
+      <p class="hint" id="storyNote"></p>
+    </section>
+
+    <section class="card sessions" aria-label="Sessions">
+      <div class="card-head"><h2>Sessions récentes</h2><span class="muted" id="sessionsSummary"></span></div>
+      <div class="chart-box" id="sessionChart"></div>
+      <details><summary>Tableau</summary><table class="table" id="sessionTable"></table></details>
+    </section>
+
+    <section class="card game-stats" aria-label="Stats du jeu">
+      <div class="card-head"><h2>Menu Stats du jeu</h2><span class="tag" id="statsSource">—</span></div>
+      <p class="hint">PAUSE → PROGRESSION → STATS. Ces chiffres n'existent que dans le jeu : lus par OCR (agent vision ou captures cloud) ou recopiés ici.</p>
+      <dl id="statsList" class="stats-list"></dl>
+      <form id="manualForm" class="manual">
+        <input name="key" placeholder="Statistique (ex. Véhicules volés)" required maxlength="60">
+        <input name="value" placeholder="Valeur (ex. 312)" required maxlength="40">
+        <button type="submit">Ajouter</button>
+      </form>
+    </section>
+
+    <section class="card activities" aria-label="Activités PS5">
+      <div class="card-head"><h2>Activités PS5</h2></div>
+      <ul id="activityList" class="activity-list"></ul>
+    </section>
+
+    <section class="card captures" aria-label="Captures">
+      <div class="card-head"><h2>Captures récentes</h2></div>
+      <div id="captureGrid" class="capture-grid"></div>
+    </section>
+
+    <section class="card feed" aria-label="Journal">
+      <div class="card-head"><h2>Journal en direct</h2></div>
+      <ul id="eventList" class="events"></ul>
+    </section>
+
+    <section class="card sources" aria-label="Sources de données">
+      <div class="card-head"><h2>Sources de données</h2><span class="muted" id="budget"></span></div>
+      <ul id="sourceList" class="source-list"></ul>
+    </section>
+  </main>
+
+  <div id="tooltip" role="tooltip" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

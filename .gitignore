@@ -1,0 +1,11 @@
+node_modules/
+.env
+data/*
+!data/.gitkeep
+vision/.venv/
+vision/rois.local.json
+vision/registration.json
+vision/cache/
+__pycache__/
+*.pyc
+.DS_Store

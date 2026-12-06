@@ -1,0 +1,64 @@
+{
+  "_note": "Positions par défaut approximatives (HUD de type GTA : argent et étoiles en haut à droite, barres sous la mini-carte). Lance `python calibrate.py --image capture.jpg` pour les ajuster ; le résultat est écrit dans rois.local.json, prioritaire sur ce fichier.",
+  "calibrated": false,
+  "cash": {
+    "x": 0.8,
+    "y": 0.105,
+    "w": 0.17,
+    "h": 0.045
+  },
+  "wanted": {
+    "x": 0.78,
+    "y": 0.045,
+    "w": 0.19,
+    "h": 0.045,
+    "hsv_lo": [
+      0,
+      0,
+      200
+    ],
+    "hsv_hi": [
+      179,
+      140,
+      255
+    ]
+  },
+  "health": {
+    "x": 0.035,
+    "y": 0.955,
+    "w": 0.085,
+    "h": 0.012,
+    "hsv_lo": [
+      35,
+      120,
+      120
+    ],
+    "hsv_hi": [
+      90,
+      255,
+      255
+    ]
+  },
+  "armor": {
+    "x": 0.122,
+    "y": 0.955,
+    "w": 0.085,
+    "h": 0.012,
+    "hsv_lo": [
+      95,
+      120,
+      120
+    ],
+    "hsv_hi": [
+      130,
+      255,
+      255
+    ]
+  },
+  "stats_title": {
+    "x": 0.03,
+    "y": 0.03,
+    "w": 0.4,
+    "h": 0.08
+  }
+}
