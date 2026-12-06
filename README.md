@@ -25,3 +25,51 @@ python3 make_gta6_video.py
 ```
 
 Son conseillé à ajouter dans TikTok : « Midnight City » (M83), très utilisé sur les tutos GTA 6.
+
+# Formats « musique seule » pour l'actu gaming
+
+Aucune voix off : le texte porte tout, il suffit d'ajouter un son TikTok.
+Vidéos 1080x1920, sans piste audio, dans `video/formats/`. Générées par `make_formats.py`
+(moteur commun : `tiktok_kit.py`, aussi utilisé par `make_gta6_video.py`).
+
+```bash
+python3 make_formats.py                 # tous les formats
+python3 make_formats.py vrai_faux       # un seul (noms ci-dessous)
+```
+
+Mets le nom de ton compte dans `BRAND` en tête de `make_formats.py`.
+Les animations tombent sur une grille à 120 BPM (1 temps = 0,5 s) : dans TikTok, cale le départ du son.
+
+| Fichier | Durée | Format (inspiré de) | Son conseillé |
+|---|---|---|---|
+| `flash_record.mp4` | 7 s, boucle | Fiche flash info (fiches texte + musique à 1,4 M de vues) | « Flower In A Hurricane » (BO de GTA VI) |
+| `flash_pc.mp4` | 7 s, boucle | idem | « Midnight City » (M83) |
+| `flash_witcher.mp4` | 7 s, boucle | idem | « Flower In A Hurricane » |
+| `vrai_faux.mp4` | 15 s | Vrai ou faux en 3 infos (vidéos qui démentent une rumeur) | son original « Grand Theft Auto VI » |
+| `face_a_face.mp4` | 15 s | Duel GTA V / GTA VI (comparaisons à 3,9 M et 9,9 M de vues) | phonk rythmé |
+| `classement.mp4` | 12 s | Course de barres | « Midnight City » (M83) |
+| `pronostic.mp4` | 10 s | « Qui sera le jeu de l'année ? », vote en commentaire | « Midnight City » (M83) |
+
+À publier avant le 10 décembre : `flash_witcher` et `pronostic` (The Game Awards, nuit du 10 au 11 déc., 1h30 heure de Paris).
+
+## Sources des chiffres
+
+- 3,79 Md$ le 1er jour, 32,5 M d'exemplaires en précommande, note Metacritic de 99, prix de 79,99 $ : communiqué Take-Two du 20/11/2026.
+- GTA V : 800 M$ le 1er jour (Take-Two, 2013), près de 235 M d'exemplaires (Take-Two, nov. 2026), prix de 59,99 $, Metacritic 97.
+- 59,99 $ de 2013 valent environ 86 $ de 2026 (Bolder Apps, calcul sur l'indice des prix BLS).
+- Classement du 1er jour en dollars 2026 : New York Times, 27/11/2026.
+- Spider-Man: Brand New Day, 2,5 Md$ : BBC, 20/11/2026.
+- Pas de fléchettes ni de bowling : Rob Nelson (Rockstar North) à VGC, 19/11/2026.
+- Pas de version PC annoncée : IGN, 02/12/2026. Pas de mode online annoncé ; « probablement l'an prochain » selon Jason Schreier (non confirmé).
+- The Witcher et The Game Awards : IGN, Polygon, GameSpot, 03/12/2026.
+- Nommés au titre de jeu de l'année et date : The Game Awards, GamesIndustry.biz.
+
+## Légendes prêtes à coller
+
+- flash_record : « GTA 6 : 3,79 milliards de dollars en 24 h, le plus gros lancement de l'histoire du divertissement. GTA V avait fait 800 M$ en 2013. #gta6 #gtavi #gaming #actujv »
+- flash_pc : « GTA 6 sur PC ? Pas encore : Rockstar n'a rien annoncé. Méfiez-vous des fausses "versions PC". #gta6 #gta6pc #gaming »
+- flash_witcher : « The Witcher 4 aux Game Awards ? Keighley et CD Projekt Red ont teasé le 3 décembre. Rendez-vous dans la nuit du 10 au 11. #thewitcher4 #gameawards #gaming »
+- vrai_faux : « Vrai ou faux spécial GTA 6. Ton score ? #gta6 #vraioufaux #gaming »
+- face_a_face : « GTA V vs GTA VI : 3-3. Team GTA V ou team GTA VI ? #gta6 #gta5 #gaming »
+- classement : « Les plus gros 1ers jours de l'histoire du jeu vidéo. GTA VI fait ×3 sur GTA V. #gta6 #records #gaming »
+- pronostic : « Qui sera le jeu de l'année aux Game Awards ? Commente ton numéro. #gameawards #goty #gaming »

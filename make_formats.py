@@ -1,0 +1,667 @@
+#!/usr/bin/env python3
+"""Formats TikTok « musique seule » pour l'actu gaming : aucune voix off nécessaire.
+
+Inspirés des vidéos d'actu gaming qui surperforment (analyse vidIQ, nov.-déc. 2026) :
+- flash_record, flash_pc, flash_witcher : fiche « flash info » de 7 s qui boucle
+  (titre lisible en moins de 2 s, résumé en 5 s, comme les fiches à 1,4 M de vues) ;
+- vrai_faux   : 3 infos, compte à rebours, tampon VRAI / FAUX (fait commenter) ;
+- face_a_face : duel GTA V contre GTA VI en 6 manches, score façon jeu de combat ;
+- classement  : course de barres des plus gros 1ers jours de l'histoire du jeu vidéo ;
+- pronostic   : « Qui sera le jeu de l'année ? », vote en commentaire.
+
+Les apparitions tombent sur une grille de tempo (BPM) : choisis un son proche de ce tempo
+et cale son départ dans TikTok. Chiffres et sources : voir README.md.
+
+Usage : python3 make_formats.py               (tous les formats)
+        python3 make_formats.py vrai_faux     (un ou plusieurs formats, par nom)
+"""
+import math
+import os
+import sys
+
+from PIL import Image, ImageChops, ImageDraw
+
+from tiktok_kit import (BLACK, CYAN, FPS, GOLD, GREEN, GREY, H, PINK, PURPLE, RED, SAFE_CX,
+                        SAFE_LEFT, SAFE_RIGHT, SAFE_W, W, WHITE, NewsRoom, SplitArena, caption,
+                        check_mark, chroma_title, cross_mark, ease_in_out, ease_out_back,
+                        ease_out_cubic, encode, font, fr_num, medallion, paragraph, paste_c, phase,
+                        pill_img, rounded, text_img, transitions)
+
+BRAND = "FLASH GAMING"   # ← remplace par le nom de ton compte TikTok
+BPM = 120                # tempo de référence : 1 temps = 0,5 s
+BEAT = 60 / BPM
+OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "video", "formats")
+
+# Couleur d'accent -> couleur lisible sur fond blanc (pour les mots surlignés des cartes).
+INK = {GREEN: (0, 145, 70), RED: (210, 20, 45), PURPLE: (105, 45, 215), GOLD: (175, 120, 0)}
+
+
+# ================================================================== briques communes
+_static = {}
+
+
+def once(key, make):
+    """Calque statique construit une seule fois (les paragraphes coûtent cher à rendre)."""
+    if key not in _static:
+        _static[key] = make()
+    return _static[key]
+
+
+def shadow_text(text, size, color=WHITE, shadow=RED, italic=True, depth=10):
+    """Texte blanc cerné de noir avec ombre portée pleine de couleur (effet autocollant)."""
+    def make():
+        main = text_img(text, size, color, 10, BLACK, italic=italic)
+        sh = text_img(text, size, shadow, 10, shadow, italic=italic)
+        im = Image.new("RGBA", (main.width + depth, main.height + depth), (0, 0, 0, 0))
+        im.alpha_composite(sh, (depth, depth))
+        im.alpha_composite(main, (0, 0))
+        return im
+    return once(("shadow", text, size, color, shadow, italic, depth), make)
+
+
+def fit(im, max_w=SAFE_W):
+    return min(1.0, max_w / im.width)
+
+
+def paste_left(img, layer, x, cy, alpha=1.0):
+    paste_c(img, layer, x + layer.width / 2, cy, 1.0, alpha)
+
+
+def flash_overlay(img, color, a):
+    if a > 0.01:
+        img.alpha_composite(Image.new("RGBA", (W, H), color + (int(255 * min(1.0, a)),)))
+
+
+def top_label(img, t, text, color, y=200):
+    """Pastille du haut avec point qui clignote sur le tempo."""
+    dot = WHITE if int(t / BEAT) % 2 == 0 else color
+    paste_c(img, pill_img(text, 40, color, WHITE, dot=dot), SAFE_CX, y)
+
+
+def pop(t, t0, dur=0.3):
+    """Échelle d'apparition « pop » (0 avant t0, rebond jusqu'à 1)."""
+    return ease_out_back(phase(t, t0, dur))
+
+
+class Fmt:
+    """Un format = fond animé + fonction de dessin + instants de transition (+ secousse optionnelle)."""
+
+    def __init__(self, name, duration, bg, draw, starts=(0.0,), shake=None):
+        self.name, self.duration, self.bg, self.draw = name, duration, bg, draw
+        self.starts, self.shake = list(starts), shake
+
+    def render(self):
+        os.makedirs(OUT_DIR, exist_ok=True)
+        out = os.path.join(OUT_DIR, f"{self.name}.mp4")
+        bg = self.bg()
+
+        def frame(i):
+            t = i / FPS
+            img = bg.frame(t)
+            self.draw(img, t)
+            img = bg.finish(img, t)
+            if self.shake:
+                dx, dy = self.shake(t)
+                if dx or dy:
+                    img = ImageChops.offset(img, int(dx), int(dy))
+            return transitions(img, t, self.starts)
+
+        encode(frame, int(round(self.duration * FPS)), out, self.name, crf=22)
+        return out
+
+
+def shake_at(t, times, dur=0.25, amp=14):
+    for t0 in times:
+        if 0 <= t - t0 < dur:
+            k = 1 - (t - t0) / dur
+            return amp * k * math.sin((t - t0) * 90), amp * 0.6 * k * math.cos((t - t0) * 70)
+    return 0, 0
+
+
+# ================================================================== 1. FLASH INFO (7 s, boucle)
+FLASHES = {
+    "flash_record": dict(
+        accent=GREEN, date="20 NOV. 2026",
+        headline=[("3,79", 250), ("MILLIARDS $", 120)],
+        badge="EN 1 SEUL JOUR",
+        body="GTA 6 devient le *plus_gros_lancement* de l'histoire du divertissement. "
+             "GTA V : *800_M$* en 2013.",
+        source="Source : Take-Two, 20/11/2026 (estimation de l'éditeur)",
+        graphic="bars"),
+    "flash_pc": dict(
+        accent=RED, date="2 DÉC. 2026",
+        headline=[("GTA 6", 220), ("SUR PC ?", 150)],
+        badge="PAS ENCORE",
+        body="Au 2 décembre, Rockstar n'a annoncé *aucune_version_PC*. "
+             "Les «_versions_PC_» qui circulent ne sont *pas_officielles*.",
+        source="Sources : IGN (02/12/2026), site officiel de Rockstar",
+        graphic="platforms"),
+    "flash_witcher": dict(
+        accent=PURPLE, date="3 DÉC. 2026",
+        headline=[("THE WITCHER 4", 150), ("AUX GAME AWARDS ?", 110)],
+        badge="TEASÉ LE 3 DÉCEMBRE",
+        body="Geoff Keighley prévient les fans de The Witcher, CD Projekt Red répond "
+             "avec *Ciri*, l'héroïne de The Witcher 4.",
+        source="Sources : IGN, Polygon, GameSpot (03/12/2026)",
+        graphic="calendar"),
+}
+
+
+def news_card(name, spec):
+    """Carte d'info : bandeau marque + date, paragraphe, source."""
+    def make():
+        accent, w = spec["accent"], SAFE_W
+        body = paragraph(spec["body"], 41, w - 60, fill=(18, 18, 26), hl=INK.get(accent, BLACK))
+        src = paragraph(spec["source"], 24, w - 60, fill=GREY, weight="semibold")
+        bar_h = 74
+        h = bar_h + 22 + body.height + 12 + src.height + 22
+        card = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(card)
+        d.rounded_rectangle([0, 0, w - 1, h - 1], radius=28, fill=accent + (255,))
+        d.rounded_rectangle([0, bar_h, w - 1, h - 1], radius=28, fill=(255, 255, 255, 255))
+        d.rectangle([0, bar_h, w - 1, bar_h + 30], fill=(255, 255, 255, 255))
+        brand = text_img(BRAND, 38, WHITE)
+        card.alpha_composite(brand, (18, (bar_h - brand.height) // 2))
+        date = text_img(spec["date"], 28, WHITE, weight="semibold")
+        card.alpha_composite(date, (w - date.width - 18, (bar_h - date.height) // 2))
+        card.alpha_composite(body, (30, bar_h + 22))
+        card.alpha_composite(src, (30, bar_h + 22 + body.height + 12))
+        return card
+    return once(("card", name), make)
+
+
+def g_bars(img, t, top, accent):
+    """Deux barres GTA V / GTA VI qui poussent avec compteur."""
+    rows = [("GTA V · 2013", 0.80, CYAN), ("GTA VI · 2026", 3.79, accent)]
+    bx, bmax = SAFE_LEFT + 10, SAFE_W - 20
+    for i, (label, v, col) in enumerate(rows):
+        y = top + i * 108
+        t0 = BEAT * (1 + i)
+        a = phase(t, t0, 0.15)
+        if a <= 0:
+            continue
+        paste_left(img, text_img(label, 34, WHITE, 6, BLACK), bx - 10, y + 18, a)
+        g = ease_out_cubic(phase(t, t0 + 0.1, 1.1))
+        length = max(14, bmax * v / 3.79 * g)
+        d = ImageDraw.Draw(img)
+        d.rounded_rectangle([bx, y + 44, bx + length, y + 92], radius=14, fill=col + (255,))
+        cur = v * g
+        val = f"{fr_num(cur * 1000)} M$" if cur < 1 else f"{fr_num(cur, 2)} Md$"
+        vim = text_img(val, 40, BLACK if length > 330 else WHITE, 0 if length > 330 else 6, BLACK)
+        if length > 330:
+            paste_left(img, vim, bx + length - vim.width - 6, y + 68, a)
+        else:
+            paste_left(img, vim, bx + length + 4, y + 68, a)
+    note = once("bars_note", lambda: text_img("Recettes du 1er jour (estimations de l'éditeur)", 26,
+                                              (190, 190, 205), weight="semibold"))
+    paste_c(img, note, SAFE_CX, top + 238, 1.0, phase(t, BEAT * 3, 0.3))
+
+
+def g_platforms(img, t, top, accent):
+    """Pastilles PS5 ✓ / Xbox ✓ / PC ✗."""
+    rows = [("PS5", True), ("XBOX SERIES X|S", True), ("PC", False)]
+    for i, (label, ok) in enumerate(rows):
+        def make(label=label, ok=ok):
+            chip = rounded(600, 78, 39, (16, 16, 34, 240))
+            d = ImageDraw.Draw(chip)
+            d.rounded_rectangle([0, 0, 599, 77], radius=39, outline=(GREEN if ok else RED) + (255,),
+                                width=4)
+            tim = text_img(label, 42, WHITE)
+            chip.alpha_composite(tim, (30, (78 - tim.height) // 2))
+            cx, cy = 600 - 44, 39
+            d.ellipse([cx - 28, cy - 28, cx + 28, cy + 28], fill=(GREEN if ok else RED) + (255,))
+            (check_mark if ok else cross_mark)(d, cx, cy, 13, WHITE, width=8)
+            return chip
+        chip = once(("chip", label), make)
+        t0 = BEAT * (1 + i)
+        p = pop(t, t0)
+        if p <= 0:
+            continue
+        dx = 0 if ok else 16 * math.sin((t - t0) * 60) * (1 - phase(t, t0, 0.45))
+        paste_c(img, chip, SAFE_CX + dx, top + 42 + i * 90, p)
+
+
+def g_calendar(img, t, top, accent):
+    """Page de calendrier « 10 DÉC. » + horaire en France."""
+    def make():
+        page = rounded(210, 226, 26, (255, 255, 255, 255))
+        d = ImageDraw.Draw(page)
+        d.rounded_rectangle([0, 0, 209, 70], radius=26, fill=accent + (255,))
+        d.rectangle([0, 44, 209, 70], fill=accent + (255,))
+        d.text((105, 37), "DÉC.", font=font(38), fill=WHITE, anchor="mm")
+        d.text((105, 146), "10", font=font(120), fill=BLACK, anchor="mm")
+        return page
+    page = once(("calendar", accent), make)
+    sy = ease_out_back(phase(t, BEAT, 0.4))
+    if sy > 0.02:
+        im = page.resize((page.width, max(1, int(page.height * sy))), Image.BICUBIC)
+        paste_c(img, im, SAFE_LEFT + 120, top + 118)
+    lines = [("THE GAME AWARDS", 40, GOLD, None), ("Nuit du 10 au 11 déc.", 38, WHITE, "bold"),
+             ("1h30, heure de Paris", 38, WHITE, "bold")]
+    for i, (txt, size, col, weight) in enumerate(lines):
+        t0 = BEAT * (2 + i * 0.5)
+        a = phase(t, t0, 0.2)
+        if a <= 0:
+            continue
+        im = text_img(txt, size, col, 6 if weight is None else 0, BLACK, weight=weight)
+        x = SAFE_LEFT + 260 + 60 * (1 - ease_out_cubic(a))
+        paste_left(img, im, x, top + 50 + i * 64, a)
+
+
+GRAPHICS = {"bars": g_bars, "platforms": g_platforms, "calendar": g_calendar}
+GRAPHIC_H = {"bars": 262, "platforms": 262, "calendar": 236}
+FLASH_TOP, FLASH_BOTTOM = 262, 1445
+
+
+def make_flash(name):
+    spec = FLASHES[name]
+    accent = spec["accent"]
+    layout = {}
+
+    def setup():
+        g_top = FLASH_BOTTOM - GRAPHIC_H[spec["graphic"]]
+        card = news_card(name, spec)
+        card_top = g_top - 34 - card.height
+        badge = pill_img(spec["badge"], 46, accent, WHITE)
+        badge_y = card_top - 30 - badge.height / 2
+        # titres : largeur ajustée, puis hauteur réduite si besoin pour tenir au-dessus de la pastille
+        items = []
+        for text, size in spec["headline"]:
+            im = shadow_text(text, size, WHITE, accent)
+            items.append((im, fit(im), size))
+        natural = sum(im.height * sc - size * 0.22 * sc for im, sc, size in items)
+        avail = badge_y - badge.height / 2 - 14 - FLASH_TOP
+        k = min(1.0, avail / natural)
+        y = FLASH_TOP + (avail - natural * k) / 2
+        lines = []
+        for im, sc, size in items:
+            h = im.height * sc * k
+            lines.append((im, sc * k, y + h / 2))
+            y += h - size * 0.22 * sc * k
+        layout.update(lines=lines, badge=badge, badge_y=badge_y, card=card, card_top=card_top,
+                      g_top=g_top)
+
+    def draw(img, t):
+        if not layout:
+            setup()
+        top_label(img, t, "FLASH INFO", accent)
+        for n, (im, sc, cy) in enumerate(layout["lines"]):
+            s = sc * (1.18 - 0.18 * ease_out_cubic(phase(t, n * 0.06, 0.3)))
+            paste_c(img, im, SAFE_CX, cy, s)
+        paste_c(img, layout["badge"], SAFE_CX, layout["badge_y"], pop(t, 0.12), angle=-3)
+        card = layout["card"]
+        a = phase(t, 0.2, 0.3)
+        paste_c(img, card, SAFE_CX, layout["card_top"] + card.height / 2 + 70 * (1 - ease_out_cubic(a)),
+                1.0, a)
+        GRAPHICS[spec["graphic"]](img, t, layout["g_top"], accent)
+
+    return Fmt(name, 7.0, lambda: NewsRoom(accent=accent, accent2=CYAN if accent != CYAN else PINK),
+               draw, starts=[0.0])
+
+
+# ================================================================== 2. VRAI OU FAUX (15 s)
+VF = [
+    ("GTA 6 Online est déjà disponible.", False,
+     "Rockstar n'a annoncé *aucun* mode online.|Attendu « probablement en 2027 » (rumeur).",
+     "Sources : Rockstar Games ; Jason Schreier (Bloomberg), 27/11/2026"),
+    ("Il n'y a pas de fléchettes dans GTA 6.", True,
+     "Rockstar : « même nous, on n'a pas|un *temps_illimité* ». Pas de bowling non plus.",
+     "Source : Rob Nelson (Rockstar North) à VGC, 19/11/2026"),
+    ("En 1 jour, GTA 6 a rapporté plus que le plus gros film de 2026 sur toute sa sortie au cinéma.",
+     True, "*3,79_Md$* en 24 h contre *2,5_Md$*|pour Spider-Man: Brand New Day.",
+     "Sources : Take-Two ; BBC, 20/11/2026"),
+]
+VF_HOOK, VF_Q, VF_REVEAL = 1.5, 4.0, 2.0
+VF_STARTS = [0.0] + [VF_HOOK + i * VF_Q for i in range(len(VF))] + [VF_HOOK + VF_Q * len(VF)]
+
+
+def vf_button(label, color, filled):
+    def make():
+        b = rounded(360, 116, 58, (color if filled else (14, 14, 30)) + (255 if filled else 235,))
+        d = ImageDraw.Draw(b)
+        if not filled:
+            d.rounded_rectangle([0, 0, 359, 115], radius=58, outline=color + (255,), width=6)
+        tim = text_img(label, 60, WHITE if filled else color, 5 if filled else 0, BLACK)
+        b.alpha_composite(tim, ((360 - tim.width) // 2, (116 - tim.height) // 2))
+        return b
+    return once(("vfbtn", label, filled), make)
+
+
+def vf_stamp(ok):
+    def make():
+        label, color = ("VRAI", GREEN) if ok else ("FAUX", RED)
+        tim = text_img(label, 120, color, 0, italic=True)
+        st = Image.new("RGBA", (tim.width + 70, tim.height + 30), (0, 0, 0, 0))
+        d = ImageDraw.Draw(st)
+        d.rounded_rectangle([4, 4, st.width - 5, st.height - 5], radius=30, fill=(255, 255, 255, 235),
+                            outline=color + (255,), width=12)
+        st.alpha_composite(tim, (35, 15))
+        return st
+    return once(("stamp", ok), make)
+
+
+def vf_card(i):
+    def make():
+        text = paragraph(VF[i][0], 56, SAFE_W - 90, fill=BLACK, weight="bold", align="center")
+        card = rounded(SAFE_W, text.height + 96, 34, (255, 255, 255, 255))
+        card.alpha_composite(text, (45, 48))
+        return card
+    return once(("vfcard", i), make)
+
+
+def vf_draw(img, t):
+    end_q = VF_HOOK + VF_Q * len(VF)
+    if t < VF_HOOK:
+        for txt, col, y, rot, t0 in (("VRAI", GREEN, 520, -6, 0.0), ("FAUX", RED, 880, 5, 0.3)):
+            paste_c(img, shadow_text(txt, 220, WHITE, col), SAFE_CX, y, pop(t, t0) * 0.95, angle=rot)
+        paste_c(img, text_img("ou", 96, WHITE, 8, BLACK, italic=True), SAFE_CX, 700, pop(t, 0.15))
+        caption(img, "3 infos sur GTA 6 :|réponds *avant* la révélation", 56, 1110, 0.55, t)
+        return
+    if t >= end_q:
+        lt = t - end_q
+        chroma_title("TON SCORE ?", 150, 640, img, 0.0, lt)
+        caption(img, "Écris-le en *commentaire* :|*_/3_*", 62, 860, 0.3, lt)
+        if lt > 0.6:
+            box = pill_img("PARTIE 2 ? ABONNE-TOI", 46, PINK, WHITE)
+            paste_c(img, box, SAFE_CX, 1040, pop(lt, 0.6) * (1 + 0.05 * math.sin(lt * 12)))
+        return
+    i = int((t - VF_HOOK) // VF_Q)
+    lt = t - VF_HOOK - i * VF_Q
+    text, ok, expl, src = VF[i]
+    paste_c(img, pill_img(f"INFO {i + 1}/{len(VF)}", 40, PURPLE, WHITE), SAFE_CX, 240, pop(lt, 0.0))
+    card = vf_card(i)
+    card_cy = 310 + card.height / 2
+    paste_c(img, card, SAFE_CX, card_cy, 0.9 + 0.1 * pop(lt, 0.0), phase(lt, 0.0, 0.12))
+    btn_y = card_cy + card.height / 2 + 110
+    revealed = lt >= VF_REVEAL
+    for label, color, x, is_true in (("VRAI", GREEN, SAFE_CX - 210, True),
+                                     ("FAUX", RED, SAFE_CX + 210, False)):
+        correct = is_true == ok
+        b = vf_button(label, color, revealed and correct)
+        s = pop(lt, 0.25)
+        a = 1.0
+        if revealed:
+            s *= 1 + 0.12 * ease_out_back(phase(lt, VF_REVEAL, 0.25)) if correct else 1
+            a = 1.0 if correct else 0.3
+        paste_c(img, b, x, btn_y, s, a)
+    if not revealed and lt >= BEAT:
+        n = 3 - int((lt - BEAT) / BEAT)
+        frac = ((lt - BEAT) % BEAT) / BEAT
+        cy = btn_y + 165
+        d = ImageDraw.Draw(img)
+        d.ellipse([SAFE_CX - 62, cy - 62, SAFE_CX + 62, cy + 62], fill=(10, 10, 25, 220),
+                  outline=(80, 80, 110), width=8)
+        d.arc([SAFE_CX - 62, cy - 62, SAFE_CX + 62, cy + 62], -90, -90 + 360 * (1 - frac),
+              fill=WHITE, width=8)
+        paste_c(img, text_img(str(max(1, n)), 80, WHITE), SAFE_CX, cy - 4, 1.25 - 0.25 * ease_out_cubic(frac * 3))
+    if revealed:
+        rt = lt - VF_REVEAL
+        s = 2.2 - 1.2 * ease_out_cubic(phase(rt, 0, 0.18))
+        paste_c(img, vf_stamp(ok), SAFE_CX, btn_y + 168, s, phase(rt, 0, 0.06), angle=-8)
+        caption(img, expl, 48, btn_y + 342, VF_REVEAL + 0.2, lt, line_h=66, stagger=0.04)
+        srcim = once(("vfsrc", i), lambda: paragraph(src, 26, SAFE_W, fill=(190, 190, 205),
+                                                       weight="semibold", align="center"))
+        paste_c(img, srcim, SAFE_CX, btn_y + 445, 1.0, phase(rt, 0.6, 0.3))
+        flash_overlay(img, GREEN if ok else RED, 0.35 * (1 - phase(rt, 0, 0.35)))
+
+
+def vf_shake(t):
+    return shake_at(t, [VF_HOOK + i * VF_Q + VF_REVEAL for i in range(len(VF))])
+
+
+# ================================================================== 3. FACE-À-FACE (15 s)
+VS_ROWS = [
+    # (manche, GTA V, GTA VI, gagnant, sous-texte gauche, sous-texte droite, rebondissement)
+    ("1er JOUR (VENTES)", "800 M$", "3,79 Md$", "R", "", "", False),
+    ("PRIX AU LANCEMENT", "59,99 $", "79,99 $", "L", "", "", False),
+    ("NOTE METACRITIC", "97", "99", "R", "", "", False),
+    ("ATTENTE APRÈS L'ÉPISODE PRÉCÉDENT", "5 ans", "13 ans", "L", "", "", False),
+    ("COPIES VENDUES", "≈ 235 M", "32,5 M", "L", "depuis 2013", "en précommande", False),
+    ("MAIS… EN $ DE 2026", "≈ 86 $", "79,99 $", "R", "inflation comprise", "", True),
+]
+VS_HOOK, VS_ROW = 1.5, 2.0
+VS_END = VS_HOOK + VS_ROW * len(VS_ROWS)
+LX, RX = SAFE_LEFT + 185, SAFE_RIGHT - 185
+
+
+def vs_scores(t):
+    left = right = 0
+    last = {"L": -9.0, "R": -9.0}
+    for i, row in enumerate(VS_ROWS):
+        tw = VS_HOOK + i * VS_ROW + 1.0
+        if t >= tw:
+            if row[3] == "L":
+                left += 1
+            else:
+                right += 1
+            last[row[3]] = tw
+    return left, right, last
+
+
+def vs_draw(img, t):
+    # en-tête : noms, années, badge VS
+    xl = LX - 600 * (1 - ease_out_cubic(phase(t, 0.0, 0.35)))
+    xr = RX + 600 * (1 - ease_out_cubic(phase(t, 0.1, 0.35)))
+    for name, x, col in (("GTA V", xl, CYAN), ("GTA VI", xr, PINK)):
+        im = shadow_text(name, 120, WHITE, col)
+        paste_c(img, im, x, 296, fit(im, 300))
+    paste_c(img, text_img("2013", 40, WHITE, weight="semibold"), xl, 408)
+    paste_c(img, text_img("2026", 40, WHITE, weight="semibold"), xr, 408)
+    vs = once("vsbadge", lambda: medallion_vs())
+    s = 3.0 - 2.0 * ease_out_cubic(phase(t, 0.45, 0.2)) if t >= 0.45 else 0
+    paste_c(img, vs, SAFE_CX, 300, s * 0.72)
+    if t < VS_HOOK:
+        flash_overlay(img, WHITE, 0.5 * (1 - phase(t, 0.45, 0.3)) if t >= 0.45 else 0)
+        a = 1 - phase(t, 1.3, 0.2)
+        chroma_title("LE FACE-À-FACE", 130, 880, img, 0.6, t)
+        caption(img, "6 manches, *1* vainqueur", 56, 1010, 0.85, t, alpha=a)
+        return
+    left, right, last = vs_scores(t)
+    for score, x, col, side in ((left, LX, CYAN, "L"), (right, RX, PINK, "R")):
+        s = 1 + 0.5 * (1 - ease_out_cubic(phase(t, last[side], 0.3)))
+        paste_c(img, text_img(str(score), 110, col, 8, BLACK, italic=True), x, 520, s)
+    n_rows = min(len(VS_ROWS), int((t - VS_HOOK) // VS_ROW) + 1)
+    for i in range(n_rows):
+        label, lv, rv, win, lsub, rsub, twist = VS_ROWS[i]
+        lt = t - VS_HOOK - i * VS_ROW
+        y = 655 + i * 134
+        pill = pill_img(label, 28, GOLD if twist else (12, 12, 28), BLACK if twist else WHITE,
+                        pad_x=24, pad_y=10)
+        paste_c(img, pill, SAFE_CX, y - 48, pop(lt, 0.0) * fit(pill, SAFE_W))
+        won = lt >= 1.0
+        for x, val, sub, side, col, t0 in ((LX, lv, lsub, "L", CYAN, 0.25), (RX, rv, rsub, "R", PINK, 0.5)):
+            p = pop(lt, t0)
+            if p <= 0:
+                continue
+            is_win = won and win == side
+            if is_win:
+                box = rounded(330, 86, 24, col + (215,))
+                paste_c(img, box, x, y + 16, ease_out_back(phase(lt, 1.0, 0.25)))
+            a = 0.45 if (won and not is_win) else 1.0
+            paste_c(img, text_img(val, 60, WHITE, 6, BLACK), x, y + 14, p, a)
+            if sub:
+                paste_c(img, text_img(sub, 23, (215, 215, 230), weight="semibold"), x, y + 52, p, a)
+    if t >= VS_END:
+        lt = t - VS_END
+        flash_overlay(img, (5, 3, 15), 0.72 * phase(lt, 0, 0.2))
+        chroma_title(f"{left} – {right}", 190, 760, img, 0.0, lt, colors=(CYAN, PINK))
+        paste_c(img, shadow_text("ÉGALITÉ !", 130, WHITE, GOLD), SAFE_CX, 940,
+                (2.0 - 1.0 * ease_out_cubic(phase(lt, 0.15, 0.2))) if lt >= 0.15 else 0, angle=-6)
+        caption(img, "Team *GTA_V* ou team *GTA_VI* ?|Dis-le en commentaire", 58, 1130, 0.45, lt)
+
+
+def medallion_vs():
+    sz = 200
+    im = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse([10, 10, sz - 10, sz - 10], fill=GOLD + (255,), outline=BLACK + (255,), width=8)
+    tim = text_img("VS", 86, BLACK, italic=True)
+    im.alpha_composite(tim, ((sz - tim.width) // 2, (sz - tim.height) // 2))
+    return im
+
+
+def vs_shake(t):
+    return shake_at(t, [0.45, VS_END + 0.15], amp=16)
+
+
+# ================================================================== 4. CLASSEMENT (12 s)
+RANK = [
+    # (rang, jeu, année, recette 1er jour en Md$ de 2026, libellé, couleur)
+    (1, "GTA VI", 2026, 3.8, "3,8 Md$", GOLD),
+    (2, "GTA V", 2013, 1.2, "1,2 Md$", CYAN),
+    (3, "CoD Black Ops II", 2012, 0.733, "733 M$", (150, 160, 185)),
+    (4, "CoD Modern Warfare 3", 2011, 0.597, "597 M$", (150, 160, 185)),
+    (5, "CoD Black Ops", 2010, 0.555, "555 M$", (150, 160, 185)),
+]
+RK_HOOK, RK_STEP = 1.5, 1.5
+BAR_X, BAR_MAX = SAFE_LEFT + 125, SAFE_RIGHT - (SAFE_LEFT + 125)
+
+
+def rk_time(rank):
+    return RK_HOOK + (5 - rank) * RK_STEP
+
+
+def rk_scale(t):
+    """Échelle des barres : s'élargit quand un nouveau record arrive (effet « course de barres »)."""
+    order = sorted(RANK, key=lambda r: -r[0])  # du 5e au 1er
+    m = order[0][3]
+    for rank, _, _, v, _, _ in order[1:]:
+        if v > m:
+            m += (v - m) * ease_in_out(phase(t, rk_time(rank) + 0.5, 0.8))
+    return m
+
+
+def rk_draw(img, t):
+    chroma_title("PLUS GROS 1er JOUR", 104, 300, img, 0.0, t)
+    chroma_title("DE L'HISTOIRE DU JEU VIDÉO", 74, 405, img, 0.1, t, colors=(GOLD, PINK))
+    sub = once("rk_sub", lambda: paragraph("Recettes du jour de sortie, en dollars 2026 (source : NYT)",
+                                           28, SAFE_W, fill=(200, 200, 215), weight="semibold",
+                                           align="center"))
+    paste_c(img, sub, SAFE_CX, 482, 1.0, phase(t, 0.3, 0.3))
+    scale = rk_scale(t)
+    d = ImageDraw.Draw(img)
+    for rank, game, year, v, label, col in RANK:
+        t0 = rk_time(rank)
+        if t < t0:
+            continue
+        lt = t - t0
+        y = 640 + (rank - 1) * 150
+        p = pop(lt, 0.0)
+        circ = once(("rk_circle", rank, col), lambda rank=rank, col=col: rank_circle(rank, col))
+        paste_c(img, circ, SAFE_LEFT + 48, y, p)
+        name = text_img(f"{game} · {year}", 38, WHITE, 6, BLACK)
+        val = text_img(label, 40, col, 6, BLACK)
+        nfit = min(1.0, (SAFE_W - 130 - val.width - 20) / name.width)
+        a = phase(lt, 0.0, 0.2)
+        paste_c(img, name, BAR_X - 6 + name.width * nfit / 2, y - 28, nfit, a)
+        paste_c(img, val, SAFE_RIGHT - val.width / 2 + 6, y - 28, 1.0, a)
+        g = ease_out_cubic(phase(lt, 0.1, 0.5))
+        length = max(10, BAR_MAX * v / scale * g)
+        if rank == 1:
+            glow = 0.5 + 0.5 * math.sin(t * 8)
+            d.rounded_rectangle([BAR_X - 4, y + 4, BAR_X + length + 4, y + 56], radius=16,
+                                fill=GOLD + (int(70 + 60 * glow),))
+        d.rounded_rectangle([BAR_X, y + 8, BAR_X + length, y + 52], radius=14, fill=col + (255,))
+    t1 = rk_time(1)
+    if t >= t1 + 1.6:
+        lt = t - t1 - 1.6
+        box = pill_img("×3 PAR RAPPORT À GTA V", 48, GOLD, BLACK)
+        paste_c(img, box, SAFE_CX, 1385, pop(lt, 0.0) * (1 + 0.04 * math.sin(lt * 10)), angle=-2)
+    if t1 <= t < t1 + 0.35:
+        flash_overlay(img, GOLD, 0.4 * (1 - phase(t, t1, 0.35)))
+
+
+def rank_circle(rank, col):
+    im = Image.new("RGBA", (90, 90), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse([3, 3, 86, 86], fill=col + (255,), outline=BLACK + (255,), width=5)
+    tim = text_img(str(rank), 50, BLACK)
+    im.alpha_composite(tim, ((90 - tim.width) // 2, (90 - tim.height) // 2))
+    return im
+
+
+def rk_shake(t):
+    return shake_at(t, [rk_time(1) + 0.1], amp=18, dur=0.3)
+
+
+# ================================================================== 5. PRONOSTIC (10 s)
+GOTY = [
+    ("007 First Light", "IO Interactive"),
+    ("Control Resonant", "Remedy · Annapurna"),
+    ("Grand Theft Auto VI", "Rockstar Games"),
+    ("Phantom Blade Zero", "S-GAME"),
+    ("Resident Evil Requiem", "Capcom"),
+    ("The Legend of Zelda: Ocarina of Time", "Nintendo"),
+]
+PR_CARD_T0, PR_CYCLE_T0 = 0.75, 4.0
+
+
+def pr_card(i, lit):
+    def make():
+        name, dev = GOTY[i]
+        w, h = SAFE_W, 96
+        card = rounded(w, h, 28, ((40, 30, 70) if lit else (16, 14, 34)) + (240,))
+        d = ImageDraw.Draw(card)
+        if lit:
+            d.rounded_rectangle([0, 0, w - 1, h - 1], radius=28, outline=GOLD + (255,), width=5)
+        d.ellipse([18, 14, 86, 82], fill=GOLD + (255,))
+        num = text_img(str(i + 1), 44, BLACK)
+        card.alpha_composite(num, (52 - num.width // 2, 48 - num.height // 2))
+        nim = text_img(name, 38, WHITE)
+        sc = min(1.0, (w - 140) / nim.width)
+        if sc < 1:
+            nim = nim.resize((int(nim.width * sc), int(nim.height * sc)), Image.BICUBIC)
+        card.alpha_composite(nim, (104, 4))
+        dim = text_img(dev, 24, (175, 175, 195), weight="semibold")
+        card.alpha_composite(dim, (106, 54))
+        return card
+    return once(("prcard", i, lit), make)
+
+
+def pr_draw(img, t):
+    troph = once("pr_trophy", lambda: medallion("trophy", GOLD))
+    paste_c(img, troph, SAFE_CX, 275, 0.62 * pop(t, 0.0), angle=6 * math.sin(t * 3))
+    chroma_title("QUI SERA LE", 86, 430, img, 0.05, t)
+    chroma_title("JEU DE L'ANNÉE ?", 120, 540, img, 0.15, t, colors=(GOLD, PINK))
+    paste_c(img, text_img("THE GAME AWARDS 2026", 34, GOLD), SAFE_CX, 628, 1.0, phase(t, 0.3, 0.2))
+    verdict = once("pr_verdict", lambda: text_img("Verdict : nuit du 10 au 11 déc., 1h30 (heure de Paris)",
+                                                  27, WHITE, weight="semibold"))
+    paste_c(img, verdict, SAFE_CX, 672, fit(verdict), phase(t, 0.4, 0.2))
+    lit_i = int((t - PR_CYCLE_T0) / BEAT) % len(GOTY) if t >= PR_CYCLE_T0 else -1
+    for i in range(len(GOTY)):
+        t0 = PR_CARD_T0 + i * BEAT
+        a = phase(t, t0, 0.25)
+        if a <= 0:
+            continue
+        x = SAFE_CX + 140 * (1 - ease_out_cubic(a))
+        paste_c(img, pr_card(i, i == lit_i), x, 752 + i * 106, 1.0, a)
+    if t >= 3.8:
+        box = pill_img("COMMENTE TON NUMÉRO", 46, GOLD, BLACK)
+        paste_c(img, box, SAFE_CX, 1395, pop(t, 3.8) * (1 + 0.05 * math.sin(t * 12)))
+
+
+# ================================================================== registre & main
+FORMATS = {name: (lambda n=name: make_flash(n)) for name in FLASHES}
+FORMATS.update({
+    "vrai_faux": lambda: Fmt("vrai_faux", VF_HOOK + VF_Q * len(VF) + 1.5,
+                             lambda: NewsRoom(accent=PURPLE, accent2=CYAN), vf_draw,
+                             starts=VF_STARTS, shake=vf_shake),
+    "face_a_face": lambda: Fmt("face_a_face", VS_END + 1.5, lambda: SplitArena(CYAN, PINK), vs_draw,
+                               starts=[0.0, VS_HOOK, VS_END], shake=vs_shake),
+    "classement": lambda: Fmt("classement", 12.0, lambda: NewsRoom(accent=GOLD, accent2=PINK), rk_draw,
+                              starts=[0.0, rk_time(1)], shake=rk_shake),
+    "pronostic": lambda: Fmt("pronostic", 10.0, lambda: NewsRoom(accent=GOLD, accent2=PURPLE), pr_draw,
+                             starts=[0.0]),
+})
+
+
+def main(names):
+    unknown = [n for n in names if n not in FORMATS]
+    if unknown:
+        sys.exit(f"Format inconnu : {', '.join(unknown)}. Disponibles : {', '.join(FORMATS)}")
+    for n in names or list(FORMATS):
+        FORMATS[n]().render()
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
