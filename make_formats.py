@@ -25,7 +25,7 @@ import sys
 from PIL import Image, ImageChops, ImageDraw
 
 from tiktok_kit import (BLACK, CYAN, FPS, GOLD, GREEN, GREY, H, ORANGE, PINK, PURPLE, RED, SAFE_CX,
-                        SAFE_LEFT, SAFE_RIGHT, SAFE_W, W, WHITE, NewsRoom, SplitArena, caption,
+                        SAFE_LEFT, SAFE_RIGHT, SAFE_W, W, WHITE, YELLOW, NewsRoom, SplitArena, caption,
                         check_mark, chroma_title, cross_mark, ease_in_out, ease_out_back,
                         ease_out_cubic, encode, font, fr_num, medallion, paragraph, paste_c, phase,
                         pill_img, rounded, text_img, transitions)
@@ -867,6 +867,23 @@ HOT = {
                                         ("À MIAMI.", 160, "hot")], caption="(je plaisante… ou pas)"),
         cta=("DIS-MOI", "QUE J'AI TORT", ("TEAM SIMS", GREEN), ("TEAM GTA", RED)),
         default=[3.6, 1.2, 2.4, 3.0, 2.6, 3.2, 2.6, 3.2, 2.4]),
+    "ia_gratuite": dict(
+        audio_dir="ia_gratuite", accent=CYAN, accent2=PURPLE, icon="check",
+        stamp=("ARGENT JETÉ ?", YELLOW, BLACK),
+        hook=[("ARRÊTE", 210, None), ("DE PAYER", 150, None), ("CHATGPT.", 180, "hot")],
+        hook_caption="(sauf si tu touches les limites)",
+        proof=("LIMITES ATTEINTES", "40 % PLUS VITE"),
+        proof_caption="Correction *OpenAI* sur GPT-6.2 (26/11/2026)|Source : TechRadar",
+        header=("PAYER UNE IA ?", "PAS BESOIN."),
+        args=[("CHATGPT GRATUIT", "messages texte illimités", "Source : OpenAI, page tarifs"),
+              ("GEMINI GRATUIT", "recherche approfondie + images + vocal", "Source : Google, offres Gemini"),
+              ("DEEPSEEK", "100 % gratuit… mais données hébergées en Chine", "Source : DeepSeek, confidentialité"),
+              ("CLAUDE GRATUIT", "idéal pour écrire, recharge toutes les 5 h", "Source : Anthropic, page tarifs")],
+        twist=dict(trophy=False, lines=[("LA MEILLEURE IA ?", 100, None), ("TOP 3 À MOINS", 130, "hot"),
+                                        ("D'1 POINT", 160, "hot")],
+                   caption="Claude 83,8 · Gemini 83,6 · GPT-6 82,9|Source : BenchLeader, 06/12/2026"),
+        cta=("T'ES ABONNÉ", "À UNE IA ?", ("ABONNÉ", RED), ("100 % GRATUIT", GREEN)),
+        default=[3.0, 5.5, 3.6, 4.4, 4.2, 4.2, 4.0, 3.4]),
 }
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -958,6 +975,8 @@ def make_hot(name):
             a, b = spec["proof"]
             chroma_title(a, 140, 700, img, 0.0, lt)
             chroma_title(b, 140, 860, img, 0.12, lt, colors=palette["hot"])
+            if spec.get("proof_caption"):
+                caption(img, spec["proof_caption"], 40, 1010, 0.5, lt)
             return
         if k <= 1 + n_args:  # arguments qui s'empilent
             q, verdict = spec["header"]
@@ -1016,6 +1035,7 @@ FORMATS = {name: (lambda n=name: make_flash(n)) for name in FLASHES}
 FORMATS.update({
     "opinion_goty": make_opinion,
     "opinion_sims": lambda: make_hot("opinion_sims"),
+    "ia_gratuite": lambda: make_hot("ia_gratuite"),
     "vrai_faux": lambda: make_vrai_faux("vrai_faux"),
     "face_a_face": lambda: make_face_a_face("face_a_face"),
     # versions plus lentes, calées sur la voix off (voir voix_off.py)

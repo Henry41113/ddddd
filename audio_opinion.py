@@ -47,9 +47,19 @@ VOICES = {  # orthographe phonétique pour la synthèse vocale (le texte à l'é
         "Treize années d'attente, pour jouer aux Simmse, à Miami.",
         "Dis-moi que j'ai tort en commentaire.",
     ],
+    "ia_gratuite": [
+        "Arrête de payer pour Tchatte Jé Pé Té. Sérieux.",
+        "Opeune Aïe l'a reconnu : sur Jé Pé Té six point deux, les abonnés atteignent leurs limites quarante pour cent plus vite.",
+        "Un : la version gratuite de Tchatte Jé Pé Té, c'est déjà des messages illimités.",
+        "Deux : Jémini gratuit te donne la recherche approfondie, les images, et le mode vocal.",
+        "Trois : l'IA chinoise Dîpsîk, c'est cent pour cent gratuit. Mais attention : tes données sont hébergées en Chine.",
+        "Quatre : Clôde gratuit, parfait pour écrire. Il se recharge toutes les cinq heures.",
+        "Et la meilleure I A ? Les trois premières sont à moins d'un point d'écart.",
+        "Et toi, tu es abonné à une I A ? Dis-le en commentaire.",
+    ],
 }
 LINES = VOICES[NAME]
-TWIST_SFX = {"opinion_goty": "boom", "opinion_sims": "tape"}  # bruitage de la chute
+TWIST_SFX = {"opinion_goty": "boom", "opinion_sims": "tape", "ia_gratuite": "boom"}  # bruitage de la chute
 PIPER_MODEL = os.path.join(ROOT, "audio", "opinion", "piper", "fr_FR-siwis-medium.onnx")  # rhasspy/piper-voices (Hugging Face)
 PIPER_SPEED = 0.9   # length_scale < 1 = débit plus rapide, plus « TikTok »
 
