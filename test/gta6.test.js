@@ -99,3 +99,32 @@ test('signature CloudFront des captures', () => {
   assert.equal(url, 'https://cdn/x.jpg?Key-Pair-Id=K&Signature=a%2Bb&Policy=p%3D');
   assert.equal(PsnClient.signCloudFront('https://cdn/x.jpg', {}), 'https://cdn/x.jpg');
 });
+
+import { parseCookies, hasAccess, lanAddresses, phoneLinks, presentedKey } from '../server/access.js';
+
+test('clé d\'accès pour l\'iPhone', () => {
+  assert.deepEqual(parseCookies('a=1; gta6_key=abc%2Fd; b'), { a: '1', gta6_key: 'abc/d' });
+  const req = (addr, headers = {}) => ({ socket: { remoteAddress: addr }, headers });
+  const u = (q = '') => new URL(`http://x/${q}`);
+  assert.ok(hasAccess(req('127.0.0.1'), u(), 'k3y'), 'le PC du serveur passe toujours');
+  assert.ok(!hasAccess(req('192.168.1.30'), u(), 'k3y'), 'un autre appareil sans clé est refusé');
+  assert.ok(hasAccess(req('192.168.1.30'), u('?key=k3y'), 'k3y'));
+  assert.ok(hasAccess(req('192.168.1.30', { cookie: 'gta6_key=k3y' }), u(), 'k3y'));
+  assert.ok(!hasAccess(req('192.168.1.30', { cookie: 'gta6_key=nope' }), u(), 'k3y'));
+  assert.ok(hasAccess(req('192.168.1.30'), u(), null), 'ACCESS_KEY=off');
+  assert.equal(presentedKey(req('x'), u('?key=a')).fromQuery, true);
+});
+
+test('adresses du réseau local et liens pour l\'iPhone', () => {
+  const ifaces = {
+    lo: [{ family: 'IPv4', address: '127.0.0.1', internal: true }],
+    docker0: [{ family: 'IPv4', address: '172.17.0.1', internal: false }],
+    tailscale0: [{ family: 'IPv4', address: '100.101.102.103', internal: false }],
+    en0: [{ family: 'IPv4', address: '192.168.1.20', internal: false }, { family: 'IPv6', address: 'fe80::1', internal: false }],
+    utun: [{ family: 'IPv4', address: '8.8.8.8', internal: false }],
+  };
+  assert.deepEqual(lanAddresses(ifaces).map((a) => a.ip), ['192.168.1.20', '100.101.102.103']);
+  const links = phoneLinks({ host: '0.0.0.0', port: 8686, accessKey: 'k', interfaces: ifaces });
+  assert.equal(links[0].url, 'http://192.168.1.20:8686/?key=k');
+  assert.deepEqual(phoneLinks({ host: '127.0.0.1', port: 8686, accessKey: 'k', interfaces: ifaces }), []);
+});

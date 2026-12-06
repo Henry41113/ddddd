@@ -28,7 +28,7 @@ Prérequis : **Node.js 22+**. Pour l'agent vision : **Python 3.10+**.
 
 ```bash
 npm install
-npm run demo        # interface avec des données simulées → http://127.0.0.1:8686
+npm run demo        # interface avec des données simulées → http://localhost:8686
 ```
 
 ### Brancher ton compte PSN
@@ -41,7 +41,28 @@ npm run demo        # interface avec des données simulées → http://127.0.0.1
 
 > Le NPSSO équivaut à un mot de passe : il reste sur ta machine (`.env` et `data/` sont ignorés par git). Il expire au bout d'environ 2 mois : il suffit alors d'en coller un nouveau.
 
-Pour voir le tableau de bord sur une tablette ou un téléphone à côté de la TV, mets `HOST=0.0.0.0` dans `.env` et ouvre `http://IP-de-ton-PC:8686`.
+## Sur ton iPhone
+
+<img src="docs/iphone.png" alt="Le tableau de bord sur iPhone" width="240" align="right">
+
+L'iPhone sert d'**écran**. Le serveur, lui, doit tourner sur une machine allumée pendant que tu joues : PC, Mac, Raspberry Pi ou NAS. iOS ne peut pas faire tourner le serveur Node.js, et un navigateur ne peut pas se connecter lui-même au PSN.
+
+1. Sur le PC : `npm start` (ou `npm run demo` pour essayer).
+2. Le terminal affiche un **QR code** et un lien du type `http://192.168.1.20:8686/?key=…`. Tu les retrouves aussi sur le tableau de bord du PC, avec le bouton **Sur iPhone**.
+3. iPhone sur le **même Wi-Fi** : vise le QR code avec l'appareil photo, puis touche le lien.
+4. Dans Safari : **Partager → Sur l'écran d'accueil**. L'icône « GTA VI Stats » ouvre ensuite le tableau de bord en plein écran, comme une app, et la connexion se rétablit seule quand tu y reviens.
+
+Sur l'iPhone tu as tout le tableau de bord en direct, et tu peux y **recopier une valeur du menu Stats** pendant que tu joues (carte « Menu Stats »).
+
+**Sécurité.** Le serveur écoute sur le réseau local (`HOST=0.0.0.0`). Les autres appareils doivent présenter la **clé d'accès** incluse dans le lien (`data/access-key.txt`). Elle est ensuite mémorisée par un cookie. Sans clé, on tombe sur une page « accès protégé ». Le PC du serveur n'en a pas besoin. Pour changer la clé, supprime `data/access-key.txt` et relance. `HOST=127.0.0.1` rend le tableau de bord invisible depuis le réseau.
+
+**Ça ne s'ouvre pas ?**
+- L'iPhone et le PC doivent être sur le même réseau. Le Wi-Fi invité des box isole souvent les appareils.
+- Windows : au premier lancement, accepte la demande du pare-feu pour Node.js sur les réseaux **privés**.
+- macOS : Réglages → Réseau → Coupe-feu, autorise `node`.
+- iOS 14 et plus : si Safari demande l'accès au réseau local, accepte.
+
+**Hors de chez toi (4G).** Installe [Tailscale](https://tailscale.com) (gratuit) sur le PC et sur l'iPhone. Le serveur affiche alors aussi une adresse `100.x.y.z` qui marche depuis n'importe où, sans ouvrir de port sur ta box. N'expose pas le port 8686 directement sur Internet.
 
 ### Réglages PS5 conseillés
 
@@ -99,7 +120,8 @@ Toi ──(saisie manuelle)─────────────────�
 - `server/collectors/psn.js` : boucles d'interrogation à fréquence adaptative (plus rapide quand tu joues, plus lente sinon), avec pauses automatiques si le PSN limite les requêtes. Budget typique en jeu : environ 110 requêtes par tranche de 15 minutes.
 - `server/gta6.js` : logique propre à GTA VI (détection du jeu, chapitres, compteurs, diff des trophées).
 - `vision/` : OCR du HUD (RapidOCR ou Tesseract) et des écrans de stats, avec lissage des lectures.
-- API : `GET /api/state`, WebSocket `/ws`, `POST /api/ingest/hud`, `POST /api/ingest/stats` (jeton requis), `POST /api/manual/stats` (libre depuis ce PC).
+- `server/access.js` : clé d'accès des autres appareils et adresses du réseau local (QR code).
+- API : `GET /api/state`, WebSocket `/ws`, `POST /api/manual/stats` (libres depuis ce PC, clé d'accès sinon), `POST /api/ingest/hud` et `POST /api/ingest/stats` (jeton de l'agent), `GET /api/connect` (liens et QR codes pour l'iPhone, depuis ce PC uniquement).
 
 ## Tests
 

@@ -1,13 +1,14 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
 import { WebSocketServer } from 'ws';
+import QRCode from 'qrcode';
 import { loadConfig } from './config.js';
 import { Store } from './store.js';
 import { PsnCollector } from './collectors/psn.js';
 import { DemoCollector } from './collectors/demo.js';
 import { ingestHud, ingestStats } from './session.js';
+import { hasAccess, isLoopbackAddress, presentedKey, safeEqual, keyCookie, phoneLinks, listensOnNetwork } from './access.js';
 
 const config = loadConfig();
 const store = new Store({ dataDir: config.dataDir, mode: config.demo ? 'demo' : 'live' });
@@ -16,20 +17,17 @@ store.update((s) => { s.meta.demoReason = config.demoReason; });
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
 function isLoopback(req) {
-  const a = req.socket.remoteAddress || '';
-  return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
+  return isLoopbackAddress(req.socket.remoteAddress);
 }
 
-function authorized(req, { allowLoopback = false } = {}) {
-  if (allowLoopback && isLoopback(req)) return true;
+/** Jeton de l'agent vision (en-tête Authorization: Bearer). */
+function authorized(req) {
   const header = req.headers.authorization || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
-  const a = Buffer.from(token);
-  const b = Buffer.from(config.ingestToken);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  return header.startsWith('Bearer ') && safeEqual(header.slice(7), config.ingestToken);
 }
 
 function send(res, status, body, headers = {}) {
@@ -53,12 +51,12 @@ async function readJson(req, limit = 256 * 1024) {
   }
 }
 
-function serveFile(res, baseDir, rel) {
+function serveFile(res, baseDir, rel, { status = 200, headers = {} } = {}) {
   const file = path.resolve(baseDir, '.' + path.posix.normalize('/' + rel));
   if (!file.startsWith(baseDir + path.sep) && file !== baseDir) return send(res, 403, { error: 'interdit' });
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, { error: 'introuvable' });
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.writeHead(status, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache', ...headers });
     fs.createReadStream(file).pipe(res);
   });
 }
@@ -69,10 +67,71 @@ function publicState() {
   return { ...s, now: new Date().toISOString() };
 }
 
+/** Manifeste de l'app installée sur l'écran d'accueil : l'iPhone garde la clé dans l'URL de départ. */
+function manifest(req, url) {
+  const { key } = presentedKey(req, url);
+  const withKey = config.accessKey && !isLoopback(req) && safeEqual(key, config.accessKey);
+  return {
+    name: 'GTA VI · Stats en direct',
+    short_name: 'GTA VI Stats',
+    lang: 'fr',
+    start_url: withKey ? `/?key=${encodeURIComponent(config.accessKey)}` : '/',
+    scope: '/',
+    display: 'standalone',
+    orientation: 'any',
+    background_color: '#0e0b19',
+    theme_color: '#0e0b19',
+    icons: [
+      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+  };
+}
+
+/** Liens et QR codes pour ouvrir le tableau de bord sur l'iPhone (réservé au PC du serveur). */
+async function connectInfo() {
+  const links = phoneLinks({ host: config.host, port: config.port, accessKey: config.accessKey });
+  return {
+    listening: listensOnNetwork(config.host),
+    host: config.host,
+    port: config.port,
+    keyEnabled: Boolean(config.accessKey),
+    links: await Promise.all(links.map(async (l) => ({
+      ...l,
+      svg: await QRCode.toString(l.url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#0e0b19', light: '#ffffff' } }),
+    }))),
+  };
+}
+
+// Fichiers accessibles sans clé : rien de personnel dedans.
+const PUBLIC_ASSETS = /^\/(styles\.css|app\.js|locked\.html|icons\/[\w.-]+\.png)$/;
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  const access = hasAccess(req, url, config.accessKey) || authorized(req);
+  // Lien ouvert avec ?key= valide : on mémorise la clé dans un cookie.
+  const extra = {};
+  if (access && config.accessKey && !isLoopback(req) && presentedKey(req, url).fromQuery) extra['Set-Cookie'] = keyCookie(config.accessKey);
   try {
-    if (req.method === 'GET' && url.pathname === '/api/state') return send(res, 200, publicState());
+    if (req.method === 'GET' && url.pathname === '/api/health') return send(res, 200, { ok: true, mode: store.get().meta.mode });
+    if (req.method === 'GET' && url.pathname === '/manifest.webmanifest') {
+      return send(res, 200, manifest(req, url), { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache', ...extra });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/connect') {
+      if (!isLoopback(req)) return send(res, 200, { available: false }); // réservé au PC du serveur
+      return send(res, 200, await connectInfo());
+    }
+    if (req.method === 'GET' && PUBLIC_ASSETS.test(url.pathname)) return serveFile(res, config.publicDir, url.pathname.slice(1), { headers: extra });
+
+    if (!access) {
+      if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+        return serveFile(res, config.publicDir, 'locked.html', { status: 401 });
+      }
+      return send(res, 401, { error: 'clé d\'accès requise : ouvre le lien affiché par le serveur' });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/state') return send(res, 200, publicState(), extra);
     if (req.method === 'GET' && url.pathname === '/api/health') return send(res, 200, { ok: true, mode: store.get().meta.mode });
 
     if (req.method === 'POST' && url.pathname === '/api/ingest/hud') {
@@ -91,21 +150,20 @@ const server = http.createServer(async (req, res) => {
       }
       return send(res, 200, result);
     }
+    // Saisie manuelle : le PC, ou un appareil qui a la clé d'accès (iPhone), ou l'agent.
     if (req.method === 'POST' && url.pathname === '/api/manual/stats') {
-      if (!authorized(req, { allowLoopback: true })) return send(res, 401, { error: 'jeton requis hors de ce PC' });
       const body = await readJson(req);
       return send(res, 200, ingestStats(store, body.fields, 'manual'));
     }
     if (req.method === 'DELETE' && url.pathname === '/api/manual/stats') {
-      if (!authorized(req, { allowLoopback: true })) return send(res, 401, { error: 'jeton requis hors de ce PC' });
       store.update((s) => { s.gameStats = { fields: {}, updatedAt: null, source: null }; });
       return send(res, 200, { ok: true });
     }
     if (req.method === 'GET' && url.pathname.startsWith('/captures/')) {
-      return serveFile(res, path.join(config.dataDir, 'captures'), url.pathname.slice('/captures/'.length));
+      return serveFile(res, path.join(config.dataDir, 'captures'), url.pathname.slice('/captures/'.length), { headers: extra });
     }
     if (req.method === 'GET') {
-      return serveFile(res, config.publicDir, url.pathname === '/' ? 'index.html' : url.pathname.slice(1));
+      return serveFile(res, config.publicDir, url.pathname === '/' ? 'index.html' : url.pathname.slice(1), { headers: extra });
     }
     return send(res, 405, { error: 'méthode non autorisée' });
   } catch (err) {
@@ -114,7 +172,11 @@ const server = http.createServer(async (req, res) => {
 });
 
 // ─── Diffusion temps réel ────────────────────────────────────────────────
-const wss = new WebSocketServer({ server, path: '/ws' });
+const wss = new WebSocketServer({
+  server,
+  path: '/ws',
+  verifyClient: ({ req }) => hasAccess(req, new URL(req.url, 'http://localhost'), config.accessKey),
+});
 let pending = null;
 function broadcast(msg) {
   const data = JSON.stringify(msg);
@@ -146,11 +208,25 @@ if (!config.demo) {
   store.setSource('manual', { status: 'idle', message: 'optionnel : recopie le menu Stats du jeu' });
 }
 
-server.listen(config.port, config.host, () => {
-  const where = config.host === '0.0.0.0' ? 'localhost' : config.host;
-  console.log(`\n  GTA VI · Stats en direct  →  http://${where}:${config.port}`);
+server.listen(config.port, config.host, async () => {
+  const local = listensOnNetwork(config.host) && config.host !== '0.0.0.0' ? config.host : 'localhost';
+  console.log(`\n  GTA VI · Stats en direct  →  http://${local}:${config.port}`);
   console.log(`  Mode : ${config.demo ? `DÉMO (${config.demoReason})` : 'PSN réel'}`);
-  console.log(`  Jeton de l'agent vision : ${config.ingestToken}\n`);
+  console.log(`  Jeton de l'agent vision : ${config.ingestToken}`);
+  const links = phoneLinks({ host: config.host, port: config.port, accessKey: config.accessKey });
+  if (links.length) {
+    console.log('\n  Sur ton iPhone (même Wi-Fi) : scanne ce QR code avec l\'appareil photo, ou ouvre dans Safari :');
+    for (const l of links) console.log(`    ${l.url}${l.kind === 'tailscale' ? '   (Tailscale, depuis n\'importe où)' : ''}`);
+    try {
+      console.log('\n' + (await QRCode.toString(links[0].url, { type: 'terminal', small: true })).replace(/^/gm, '    '));
+    } catch { /* terminal sans QR : les liens suffisent */ }
+    console.log('  Puis Safari → Partager → « Sur l\'écran d\'accueil » pour l\'avoir comme une app.');
+  } else if (!listensOnNetwork(config.host)) {
+    console.log('  (HOST=127.0.0.1 : invisible depuis ton iPhone. Mets HOST=0.0.0.0 dans .env.)');
+  } else {
+    console.log('  (Aucune adresse Wi-Fi/Ethernet privée détectée : branche ce PC au même réseau que ton iPhone.)');
+  }
+  console.log('');
   Promise.resolve(collector.start()).catch((err) => console.error(err));
 });
 

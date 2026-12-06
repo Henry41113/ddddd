@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GTA VI · Accès protégé</title>
+  <meta name="theme-color" content="#0e0b19">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <style>
+    :root { color-scheme: dark; font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100dvh; display: grid; place-items: center; color: #f3eefc;
+      background: radial-gradient(900px 420px at 80% -10%, #3a1846 0%, transparent 60%), #0e0b19;
+      padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    }
+    main { max-width: 420px; }
+    img { width: 64px; height: 64px; border-radius: 15px; box-shadow: 0 0 30px #e24d8b55; }
+    h1 { font-size: 1.6rem; line-height: 1.1; margin: 18px 0 10px; }
+    p, li { color: #cfc7e4; font-size: 1rem; line-height: 1.55; }
+    ol { padding-left: 20px; }
+    strong { color: #fff; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="icons/apple-touch-icon.png" alt="">
+    <h1>Il manque la clé d'accès</h1>
+    <p>Le tableau de bord est protégé pour que personne d'autre sur le Wi-Fi ne voie tes stats.</p>
+    <ol>
+      <li>Sur le PC qui fait tourner le serveur, ouvre le tableau de bord et clique sur <strong>Sur iPhone</strong>, ou regarde le terminal du serveur.</li>
+      <li>Scanne le QR code avec l'appareil photo de ton iPhone, ou ouvre le lien qui contient <strong style="white-space:nowrap">?key=</strong>.</li>
+    </ol>
+    <p>La clé est ensuite mémorisée sur cet appareil.</p>
+  </main>
+</body>
+</html>

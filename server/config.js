@@ -37,6 +37,17 @@ function ingestToken(dataDir) {
   return token;
 }
 
+function accessKey(dataDir) {
+  const raw = (process.env.ACCESS_KEY || '').trim();
+  if (['off', '0', 'non', 'no', 'false'].includes(raw.toLowerCase())) return null;
+  if (raw) return raw;
+  const file = path.join(dataDir, 'access-key.txt');
+  if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8').trim();
+  const key = crypto.randomBytes(9).toString('base64url'); // 12 caractères, assez court pour une URL
+  fs.writeFileSync(file, key + '\n', { mode: 0o600 });
+  return key;
+}
+
 export function loadConfig(argv = process.argv.slice(2)) {
   loadDotEnv();
   const dataDir = path.resolve(ROOT, process.env.DATA_DIR || 'data');
@@ -50,10 +61,11 @@ export function loadConfig(argv = process.argv.slice(2)) {
     dataDir,
     publicDir: path.join(ROOT, 'public'),
     port: num('PORT', 8686),
-    host: process.env.HOST || '127.0.0.1',
+    host: process.env.HOST || '0.0.0.0',
     demo: demoRequested || !npsso,
     demoReason: demoRequested ? 'demandé' : (!npsso ? 'PSN_NPSSO absent du fichier .env' : null),
     ingestToken: ingestToken(dataDir),
+    accessKey: accessKey(dataDir),
     psn: {
       npsso,
       lang: process.env.PSN_LANG || 'fr-FR',

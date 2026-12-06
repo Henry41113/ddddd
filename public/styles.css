@@ -35,7 +35,35 @@ h3 { font-size: .85rem; font-weight: 600; color: var(--text-secondary); margin: 
 .hint { margin-top: 4px; }
 .label { color: var(--text-secondary); font-size: .78rem; margin-bottom: 4px; }
 
-.top { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; }
+.top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: max(18px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 18px max(24px, env(safe-area-inset-left));
+}
+.top-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+.phone-btn {
+  font: inherit; font-size: .85rem; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 999px; padding: 6px 14px; min-height: 34px; cursor: pointer;
+}
+.phone-btn:hover { border-color: var(--series-1); }
+.phone-btn:focus-visible, .phone-close:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.phone-dialog {
+  width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto;
+  background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--line); border-radius: 18px; padding: 8px 22px 22px;
+  box-shadow: 0 20px 80px #000a;
+}
+.phone-dialog::backdrop { background: #07050ecc; backdrop-filter: blur(4px); }
+.phone-close-row { display: flex; justify-content: flex-end; margin-right: -12px; }
+.phone-close { font: inherit; font-size: 1.6rem; line-height: 1; width: 44px; height: 44px; background: none; border: 0; color: var(--text-secondary); cursor: pointer; border-radius: 10px; }
+.phone-dialog h2 { font-size: 1.15rem; margin: -18px 0 14px; }
+.qr { display: block; width: min(240px, 70vw); margin: 0 auto 10px; border-radius: 12px; overflow: hidden; background: #fff; }
+.qr svg { display: block; width: 100%; height: auto; }
+.phone-url { display: block; text-align: center; font-size: .82rem; color: var(--text-secondary); overflow-wrap: anywhere; margin-bottom: 14px; }
+.phone-steps { margin: 0; padding-left: 20px; font-size: .9rem; line-height: 1.55; }
+.phone-steps li + li { margin-top: 4px; }
+.phone-alt { margin-top: 12px; font-size: .82rem; color: var(--text-secondary); }
+.phone-alt a { color: var(--text-primary); }
+.phone-warn { background: #3b2a08; border: 1px solid #7a5a12; color: #ffe2a3; border-radius: 10px; padding: 10px 12px; font-size: .88rem; }
+.phone-warn code { color: #fff; }
 .brand { display: flex; gap: 14px; align-items: center; }
 .logo {
   width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center;
@@ -44,16 +72,17 @@ h3 { font-size: .85rem; font-weight: 600; color: var(--text-secondary); margin: 
 }
 h1 { font-size: 1.25rem; font-weight: 750; }
 .sub { color: var(--text-secondary); font-size: .85rem; }
-.live { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--surface-1); border: 1px solid var(--line); font-size: .85rem; }
+.live { display: flex; align-items: center; gap: 8px; white-space: nowrap; padding: 6px 12px; border-radius: 999px; background: var(--surface-1); border: 1px solid var(--line); font-size: .85rem; }
 .live .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-secondary); }
 .live.on .dot { background: var(--good); box-shadow: 0 0 10px var(--good); animation: pulse 1.6s infinite; }
 .live.off .dot { background: var(--critical); }
 @keyframes pulse { 50% { opacity: .35; } }
 
-.banner { margin: 0 24px 12px; padding: 10px 14px; border-radius: 10px; background: #3b2a08; border: 1px solid #7a5a12; color: #ffe2a3; font-size: .85rem; }
+.banner { margin: 0 max(24px, env(safe-area-inset-right)) 12px max(24px, env(safe-area-inset-left)); padding: 10px 14px; border-radius: 10px; background: #3b2a08; border: 1px solid #7a5a12; color: #ffe2a3; font-size: .85rem; }
 
 main {
-  display: grid; gap: 16px; padding: 0 24px 32px;
+  display: grid; gap: 16px;
+  padding: 0 max(24px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
   grid-template-columns: repeat(12, 1fr);
 }
 .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
@@ -156,7 +185,7 @@ details summary { cursor: pointer; color: var(--text-secondary); font-size: .8re
 .empty-text { color: var(--text-secondary); font-size: .85rem; }
 
 #tooltip { position: fixed; pointer-events: none; background: #0b0915; border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: .78rem; z-index: 50; white-space: nowrap; }
-#toasts { position: fixed; right: 18px; bottom: 18px; display: grid; gap: 8px; z-index: 60; }
+#toasts { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); left: auto; display: grid; gap: 8px; z-index: 60; }
 .toast { background: #1d1530; border: 1px solid var(--series-1); border-radius: 12px; padding: 12px 14px; max-width: 360px; font-size: .88rem; box-shadow: 0 8px 30px #0008; animation: slide .3s ease-out; }
 @keyframes slide { from { transform: translateY(12px); opacity: 0; } }
 
@@ -165,7 +194,16 @@ details summary { cursor: pointer; color: var(--text-secondary); font-size: .8re
   .hud, .trophies, .story, .sessions, .game-stats, .activities, .captures, .feed, .sources { grid-column: span 12; grid-row: auto; }
 }
 @media (max-width: 640px) {
-  main { padding: 0 12px 24px; }
+  main { padding: 0 max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .top { padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 14px max(12px, env(safe-area-inset-left)); }
+  .brand { gap: 10px; }
+  .logo { width: 40px; height: 40px; font-size: 1.1rem; border-radius: 10px; }
+  h1 { font-size: 1.05rem; }
+  .sub { font-size: .78rem; }
+  .live { padding: 5px 10px; font-size: .78rem; }
+  .banner { margin: 0 max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); }
+  /* l'app installée sur l'iPhone n'a pas de rebond : on évite que le bas colle au bord */
+  body { -webkit-text-size-adjust: 100%; }
   .tiles, .hud-grid, .grades { grid-template-columns: repeat(2, 1fr); }
   .steps { grid-auto-flow: row; }
 }

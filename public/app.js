@@ -42,8 +42,12 @@ function ago(iso) {
 }
 
 // ─── Connexion temps réel ──────────────────────────────────────────────
+let ws = null;
+let retryTimer = null;
 function connect() {
-  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+  clearTimeout(retryTimer);
+  if (ws && ws.readyState <= 1) return;
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
   ws.onmessage = (e) => {
     const msg = JSON.parse(e.data);
     if (msg.type === 'state') {
@@ -55,17 +59,24 @@ function connect() {
     }
   };
   ws.onopen = () => setLive(true);
-  ws.onclose = () => { setLive(false); setTimeout(connect, 2000); };
+  ws.onclose = () => { setLive(false); retryTimer = setTimeout(connect, 2000); };
 }
+// L'iPhone coupe la connexion quand l'app passe en arrière-plan : on la rouvre dès le retour.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') connect(); });
+addEventListener('pageshow', () => connect());
+addEventListener('online', () => connect());
 function setLive(on) {
   $('liveBadge').className = `live ${on ? 'on' : 'off'}`;
   $('liveText').textContent = on ? 'En direct' : 'Reconnexion…';
 }
 function toast(ev) {
   if (!['trophy', 'session', 'wanted', 'capture', 'activity'].includes(ev.type)) return;
+  notice(`${EVENT_ICONS[ev.type] || '•'} ${ev.text}`);
+}
+function notice(text) {
   const el = document.createElement('div');
   el.className = 'toast';
-  el.textContent = `${EVENT_ICONS[ev.type] || '•'} ${ev.text}`;
+  el.textContent = text;
   $('toasts').append(el);
   setTimeout(() => el.remove(), 6000);
 }
@@ -369,8 +380,43 @@ $('manualForm').addEventListener('submit', async (e) => {
     body: JSON.stringify({ fields: { [form.get('key')]: form.get('value') } }),
   });
   if (res.ok) e.target.reset();
-  else alert((await res.json()).error || 'Erreur');
+  else notice(`⚠ ${(await res.json().catch(() => ({}))).error || `erreur ${res.status}`}`);
 });
+
+// ─── Ouvrir sur l'iPhone (bouton visible seulement sur le PC du serveur) ──
+let phoneInfo = null;
+function phoneHtml(info) {
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  if (!info.listening) {
+    return `<p class="phone-warn">Le serveur n'écoute que sur ce PC. Mets <code>HOST=0.0.0.0</code> dans le fichier <code>.env</code>, puis relance <code>npm start</code>.</p>`;
+  }
+  if (!info.links.length) {
+    return `<p class="phone-warn">Aucune adresse Wi-Fi ou Ethernet trouvée sur ce PC. Branche-le au même réseau que ton iPhone, puis rouvre cette fenêtre.</p>`;
+  }
+  const [main, ...others] = info.links;
+  return `<div class="qr" role="img" aria-label="QR code vers ${esc(main.url)}">${main.svg}</div>
+    <span class="phone-url">${esc(main.url)}</span>
+    <ol class="phone-steps">
+      <li>Mets l'iPhone sur le même Wi-Fi que ce PC.</li>
+      <li>Vise ce QR code avec l'appareil photo, puis touche le lien.</li>
+      <li>Dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». Le tableau de bord s'ouvre ensuite comme une app, en plein écran.</li>
+    </ol>
+    ${others.length ? `<p class="phone-alt">Autres adresses de ce PC : ${others.map((l) => `<a href="${esc(l.url)}">${esc(l.ip)}</a>${l.kind === 'tailscale' ? ' (Tailscale)' : ''}`).join(', ')}</p>` : ''}
+    ${info.keyEnabled ? '<p class="phone-alt">Le lien contient ta clé d\'accès : ne le partage pas.</p>' : ''}`;
+}
+$('phoneBtn').addEventListener('click', async () => {
+  try {
+    phoneInfo = await (await fetch('/api/connect')).json();
+  } catch { /* on garde la dernière réponse */ }
+  if (!phoneInfo) return;
+  $('phoneBody').innerHTML = phoneHtml(phoneInfo);
+  $('phoneDialog').showModal();
+});
+$('phoneDialog').addEventListener('click', (e) => { if (e.target === $('phoneDialog')) $('phoneDialog').close(); });
+fetch('/api/connect').then((r) => (r.ok ? r.json() : null)).then((info) => {
+  phoneInfo = info && info.available !== false ? info : null;
+  $('phoneBtn').hidden = !phoneInfo;
+}).catch(() => {});
 addEventListener('resize', () => render());
 
 setInterval(renderTicking, 1000);
