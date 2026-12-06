@@ -28,9 +28,6 @@ Son conseillé à ajouter dans TikTok : « Midnight City » (M83), très utilis�
 
 # Formats « musique seule » pour l'actu gaming
 
-Aucune voix off : le texte porte tout, il suffit d'ajouter un son TikTok.
-Vidéos 1080x1920, sans piste audio, dans `video/formats/`. Générées par `make_formats.py`
-(moteur commun : `tiktok_kit.py`, aussi utilisé par `make_gta6_video.py`).
 
 ```bash
 python3 make_formats.py                 # tous les formats
