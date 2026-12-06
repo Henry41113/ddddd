@@ -81,3 +81,19 @@ Les animations tombent sur une grille à 120 BPM (1 temps = 0,5 s) : dans TikTok
 - pronostic : « Qui sera le jeu de l'année aux Game Awards ? Commente ton numéro. #gameawards #goty #gaming »
 - evolution_prix : « Le prix de chaque GTA en dollars d'aujourd'hui : GTA 6 est en fait le moins cher de la série. #gta6 #gta #gaming »
 - chiffres_fous : « 5 chiffres fous sur GTA 6. Le n°1 : 683 millions d'heures jouées sur PS5 en 4 jours. #gta6 #gaming #records »
+
+# Versions avec voix off (`video/voix/`)
+
+Les 11 vidéos existent aussi avec une voix off française (voix « Victoria », générée avec vidIQ).
+Les versions muettes restent dans `video/` et `video/formats/`.
+
+- `voix_off.py` contient les textes calés sur chaque scène. Il mixe chaque phrase à l'instant de sa scène,
+  l'accélère jusqu'à ×1,3 si elle déborde, fige la dernière image si besoin, et normalise le son à −14 LUFS.
+- `audio/voix/` contient les 50 phrases en MP3, silences retirés.
+- `vrai_faux` et `face_a_face` ont été rendues plus lentes pour laisser parler la voix
+  (`make_formats.py vrai_faux_long face_a_face_long`, 19 s et 23 s).
+- Dans TikTok, ajoute la musique à volume bas (10 à 20 %) pour que la voix reste claire.
+
+```bash
+python3 voix_off.py   # remixe les 11 vidéos à partir des MP3 de audio/voix/
+```

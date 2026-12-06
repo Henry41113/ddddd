@@ -313,7 +313,7 @@ VF = [
      True, "*3,79_Md$* en 24 h contre *2,5_Md$*|pour Spider-Man: Brand New Day.",
      "Sources : Take-Two ; BBC, 20/11/2026"),
 ]
-VF_HOOK, VF_Q, VF_REVEAL = 1.5, 4.0, 2.0
+VF_HOOK, VF_Q, VF_REVEAL, VF_OUTRO = 1.5, 4.0, 2.0, 1.5
 VF_STARTS = [0.0] + [VF_HOOK + i * VF_Q for i in range(len(VF))] + [VF_HOOK + VF_Q * len(VF)]
 
 
@@ -386,9 +386,10 @@ def vf_draw(img, t):
             s *= 1 + 0.12 * ease_out_back(phase(lt, VF_REVEAL, 0.25)) if correct else 1
             a = 1.0 if correct else 0.3
         paste_c(img, b, x, btn_y, s, a)
+    step = (VF_REVEAL - BEAT) / 3  # compte à rebours 3-2-1 jusqu'à la révélation
     if not revealed and lt >= BEAT:
-        n = 3 - int((lt - BEAT) / BEAT)
-        frac = ((lt - BEAT) % BEAT) / BEAT
+        n = 3 - int((lt - BEAT) / step)
+        frac = ((lt - BEAT) % step) / step
         cy = btn_y + 165
         d = ImageDraw.Draw(img)
         d.ellipse([SAFE_CX - 62, cy - 62, SAFE_CX + 62, cy + 62], fill=(10, 10, 25, 220),
@@ -421,7 +422,7 @@ VS_ROWS = [
     ("COPIES VENDUES", "≈ 235 M", "32,5 M", "L", "depuis 2013", "en précommande", False),
     ("MAIS… EN $ DE 2026", "≈ 86 $", "79,99 $", "R", "inflation comprise", "", True),
 ]
-VS_HOOK, VS_ROW = 1.5, 2.0
+VS_HOOK, VS_ROW, VS_WIN, VS_OUTRO = 1.5, 2.0, 1.0, 1.5  # VS_WIN : gagnant révélé après x s
 VS_END = VS_HOOK + VS_ROW * len(VS_ROWS)
 LX, RX = SAFE_LEFT + 185, SAFE_RIGHT - 185
 
@@ -430,7 +431,7 @@ def vs_scores(t):
     left = right = 0
     last = {"L": -9.0, "R": -9.0}
     for i, row in enumerate(VS_ROWS):
-        tw = VS_HOOK + i * VS_ROW + 1.0
+        tw = VS_HOOK + i * VS_ROW + VS_WIN
         if t >= tw:
             if row[3] == "L":
                 left += 1
@@ -454,7 +455,7 @@ def vs_draw(img, t):
     paste_c(img, vs, SAFE_CX, 300, s * 0.72)
     if t < VS_HOOK:
         flash_overlay(img, WHITE, 0.5 * (1 - phase(t, 0.45, 0.3)) if t >= 0.45 else 0)
-        a = 1 - phase(t, 1.3, 0.2)
+        a = 1 - phase(t, VS_HOOK - 0.2, 0.2)
         chroma_title("LE FACE-À-FACE", 130, 880, img, 0.6, t)
         caption(img, "6 manches, *1* vainqueur", 56, 1010, 0.85, t, alpha=a)
         return
@@ -470,7 +471,7 @@ def vs_draw(img, t):
         pill = pill_img(label, 28, GOLD if twist else (12, 12, 28), BLACK if twist else WHITE,
                         pad_x=24, pad_y=10)
         paste_c(img, pill, SAFE_CX, y - 48, pop(lt, 0.0) * fit(pill, SAFE_W))
-        won = lt >= 1.0
+        won = lt >= VS_WIN
         for x, val, sub, side, col, t0 in ((LX, lv, lsub, "L", CYAN, 0.25), (RX, rv, rsub, "R", PINK, 0.5)):
             p = pop(lt, t0)
             if p <= 0:
@@ -478,7 +479,7 @@ def vs_draw(img, t):
             is_win = won and win == side
             if is_win:
                 box = rounded(330, 86, 24, col + (215,))
-                paste_c(img, box, x, y + 16, ease_out_back(phase(lt, 1.0, 0.25)))
+                paste_c(img, box, x, y + 16, ease_out_back(phase(lt, VS_WIN, 0.25)))
             a = 0.45 if (won and not is_win) else 1.0
             paste_c(img, text_img(val, 60, WHITE, 6, BLACK), x, y + 14, p, a)
             if sub:
@@ -811,14 +812,30 @@ def cf_draw(img, t):
     if 1.1 <= lt < 1.4:
         flash_overlay(img, col, 0.25 * (1 - phase(lt, 1.1, 0.3)))
 
+def make_vrai_faux(name, hook=1.5, q=4.0, reveal=2.0, outro=1.5):
+    global VF_HOOK, VF_Q, VF_REVEAL, VF_OUTRO, VF_STARTS
+    VF_HOOK, VF_Q, VF_REVEAL, VF_OUTRO = hook, q, reveal, outro
+    VF_STARTS = [0.0] + [hook + i * q for i in range(len(VF))] + [hook + q * len(VF)]
+    return Fmt(name, hook + q * len(VF) + outro, lambda: NewsRoom(accent=PURPLE, accent2=CYAN), vf_draw,
+               starts=VF_STARTS, shake=vf_shake)
+
+
+def make_face_a_face(name, hook=1.5, row=2.0, win=1.0, outro=1.5):
+    global VS_HOOK, VS_ROW, VS_WIN, VS_OUTRO, VS_END
+    VS_HOOK, VS_ROW, VS_WIN, VS_OUTRO = hook, row, win, outro
+    VS_END = hook + row * len(VS_ROWS)
+    return Fmt(name, VS_END + outro, lambda: SplitArena(CYAN, PINK), vs_draw,
+               starts=[0.0, hook, VS_END], shake=vs_shake)
+
+
 # ================================================================== registre & main
 FORMATS = {name: (lambda n=name: make_flash(n)) for name in FLASHES}
 FORMATS.update({
-    "vrai_faux": lambda: Fmt("vrai_faux", VF_HOOK + VF_Q * len(VF) + 1.5,
-                             lambda: NewsRoom(accent=PURPLE, accent2=CYAN), vf_draw,
-                             starts=VF_STARTS, shake=vf_shake),
-    "face_a_face": lambda: Fmt("face_a_face", VS_END + 1.5, lambda: SplitArena(CYAN, PINK), vs_draw,
-                               starts=[0.0, VS_HOOK, VS_END], shake=vs_shake),
+    "vrai_faux": lambda: make_vrai_faux("vrai_faux"),
+    "face_a_face": lambda: make_face_a_face("face_a_face"),
+    # versions plus lentes, calées sur la voix off (voir voix_off.py)
+    "vrai_faux_long": lambda: make_vrai_faux("vrai_faux_long", hook=2.3, q=5.0, reveal=2.5, outro=2.0),
+    "face_a_face_long": lambda: make_face_a_face("face_a_face_long", hook=2.2, row=3.0, win=1.4, outro=2.8),
     "classement": lambda: Fmt("classement", 12.0, lambda: NewsRoom(accent=GOLD, accent2=PINK), rk_draw,
                               starts=[0.0, rk_time(1)], shake=rk_shake),
     "pronostic": lambda: Fmt("pronostic", 10.0, lambda: NewsRoom(accent=GOLD, accent2=PURPLE), pr_draw,
