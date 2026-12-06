@@ -17,13 +17,14 @@ et cale son départ dans TikTok. Chiffres et sources : voir README.md.
 Usage : python3 make_formats.py               (tous les formats)
         python3 make_formats.py vrai_faux     (un ou plusieurs formats, par nom)
 """
+import json
 import math
 import os
 import sys
 
 from PIL import Image, ImageChops, ImageDraw
 
-from tiktok_kit import (BLACK, CYAN, FPS, GOLD, GREEN, GREY, H, PINK, PURPLE, RED, SAFE_CX,
+from tiktok_kit import (BLACK, CYAN, FPS, GOLD, GREEN, GREY, H, ORANGE, PINK, PURPLE, RED, SAFE_CX,
                         SAFE_LEFT, SAFE_RIGHT, SAFE_W, W, WHITE, NewsRoom, SplitArena, caption,
                         check_mark, chroma_title, cross_mark, ease_in_out, ease_out_back,
                         ease_out_cubic, encode, font, fr_num, medallion, paragraph, paste_c, phase,
@@ -828,9 +829,139 @@ def make_face_a_face(name, hook=1.5, row=2.0, win=1.0, outro=1.5):
                starts=[0.0, hook, VS_END], shake=vs_shake)
 
 
+
+# ================================================================== 8. OPINION IMPOPULAIRE (≈ 26 s)
+# Format « hot take » : prise de position à contre-courant, arguments vrais et sourcés, appel au débat.
+# Les durées de scènes suivent la voix off : audio/opinion/durations.json (écrit par voix_opinion.py).
+OP_ARGS = [
+    ("30 FPS MAX", "même sur PS5 Pro, en 2026", "Sources : Numerama, Digital Foundry"),
+    ("AUCUNE MISSION REJOUABLE", "GTA 5 le permettait dès 2013", "Source : GamesRadar+"),
+    ("NI PC, NI ONLINE", "aucune annonce de Rockstar", "Source : IGN, 02/12/2026"),
+    ("« PAS LE TEMPS »", "Rockstar sur les fléchettes… après 13 ans d'attente", "Source : VGC, 19/11/2026"),
+]
+OP_DEFAULT = [4.3, 1.6, 3.4, 4.1, 2.6, 4.2, 3.2, 3.4]  # accroche, preuve, 4 arguments, choix, appel
+OP_DUR_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "audio", "opinion", "durations.json")
+
+
+def op_durations():
+    if os.path.exists(OP_DUR_FILE):
+        with open(OP_DUR_FILE) as f:
+            return json.load(f)["scenes"]
+    return OP_DEFAULT
+
+
+def op_starts():
+    st, t = [], 0.0
+    for d in op_durations():
+        st.append(t)
+        t += d
+    return st, t
+
+
+def op_arg_card(i, dim):
+    def make():
+        title, sub, src = OP_ARGS[i]
+        w, h = SAFE_W, 150
+        card = rounded(w, h, 30, ((22, 10, 16) if dim else (34, 12, 20)) + (235,))
+        d = ImageDraw.Draw(card)
+        d.rounded_rectangle([0, 0, w - 1, h - 1], radius=30, outline=(RED if not dim else (110, 30, 40)) + (255,),
+                            width=4)
+        d.ellipse([22, 33, 106, 117], fill=RED + (255,))
+        cross_mark(d, 64, 75, 20, WHITE, width=11)
+        t_im = text_img(title, 50, WHITE)
+        sc = min(1.0, (w - 150) / t_im.width)
+        if sc < 1:
+            t_im = t_im.resize((int(t_im.width * sc), int(t_im.height * sc)), Image.BICUBIC)
+        card.alpha_composite(t_im, (126, 8))
+        s_im = text_img(sub, 30, (230, 210, 215), weight="semibold")
+        sc = min(1.0, (w - 150) / s_im.width)
+        if sc < 1:
+            s_im = s_im.resize((int(s_im.width * sc), int(s_im.height * sc)), Image.BICUBIC)
+        card.alpha_composite(s_im, (128, 70))
+        card.alpha_composite(text_img(src, 21, (170, 140, 150), weight="semibold"), (128, 108))
+        if dim:
+            card.putalpha(card.getchannel("A").point(lambda v: int(v * 0.6)))
+        return card
+    return once(("opcard", i, dim), make)
+
+
+def op_button(label, color, lit):
+    def make():
+        b = rounded(380, 112, 56, (color if lit else (16, 10, 20)) + (255 if lit else 235,))
+        d = ImageDraw.Draw(b)
+        d.rounded_rectangle([0, 0, 379, 111], radius=56, outline=color + (255,), width=6)
+        tim = text_img(label, 48, WHITE if lit else color, 5 if lit else 0, BLACK)
+        b.alpha_composite(tim, ((380 - tim.width) // 2, (112 - tim.height) // 2))
+        return b
+    return once(("opbtn", label, lit), make)
+
+
+def op_draw(img, t):
+    starts, total = op_starts()
+    k = max(i for i, s0 in enumerate(starts) if s0 <= t + 1e-9)
+    lt = t - starts[k]
+    if k == 0:  # accroche
+        stamp = pill_img("OPINION IMPOPULAIRE", 52, RED, WHITE)
+        paste_c(img, stamp, SAFE_CX, 360, (2.2 - 1.2 * ease_out_cubic(phase(lt, 0, 0.18))) * fit(stamp),
+                phase(lt, 0, 0.05), angle=-4)
+        chroma_title("GTA 6", 230, 545, img, 0.15, lt)
+        chroma_title("NE MÉRITE PAS", 120, 715, img, 0.35, lt)
+        chroma_title("D'ÊTRE JEU", 135, 855, img, 0.6, lt, colors=(ORANGE, RED))
+        chroma_title("DE L'ANNÉE", 135, 990, img, 0.75, lt, colors=(ORANGE, RED))
+        caption(img, "(désolé les fans)", 46, 1125, 1.5, lt)
+        flash_overlay(img, RED, 0.35 * (1 - phase(lt, 0, 0.3)))
+        return
+    if k == 1:  # « je vous le prouve »
+        chroma_title("JE VOUS", 150, 700, img, 0.0, lt)
+        chroma_title("LE PROUVE.", 150, 860, img, 0.12, lt, colors=(ORANGE, RED))
+        return
+    if k <= 5:  # arguments qui s'empilent
+        chroma_title("GTA 6 JEU DE L'ANNÉE ?", 84, 285, img, 0.0, t - starts[2], colors=(CYAN, RED))
+        non = shadow_text("NON.", 120, WHITE, RED)
+        st2 = t - starts[2]
+        paste_c(img, non, SAFE_CX, 420, (2.0 - 1.0 * ease_out_cubic(phase(st2, 0.1, 0.18))) if st2 >= 0.1 else 0,
+                angle=-6)
+        n = k - 2  # argument courant
+        for i in range(n + 1):
+            card = op_arg_card(i, dim=i < n)
+            a_t = t - starts[2 + i]
+            x = SAFE_CX + 160 * (1 - ease_out_cubic(phase(a_t, 0.05, 0.3)))
+            paste_c(img, card, x, 590 + i * 175, ease_out_back(phase(a_t, 0.05, 0.3)) * 0.12 + 0.88,
+                    phase(a_t, 0.05, 0.12))
+        flash_overlay(img, RED, 0.22 * (1 - phase(lt, 0, 0.25)))
+        return
+    if k == 6:  # mon choix
+        troph = once("op_trophy", lambda: medallion("trophy", GOLD))
+        paste_c(img, troph, SAFE_CX, 470, 0.85 * pop(lt, 0.0), angle=5 * math.sin(t * 3))
+        chroma_title("MON JEU DE L'ANNÉE :", 84, 730, img, 0.15, lt)
+        chroma_title("RESIDENT EVIL", 120, 870, img, 0.35, lt, colors=(GOLD, RED))
+        chroma_title("REQUIEM", 140, 1010, img, 0.5, lt, colors=(GOLD, RED))
+        caption(img, "nommé aux Game Awards 2026", 40, 1150, 0.9, lt)
+        flash_overlay(img, GOLD, 0.3 * (1 - phase(lt, 0, 0.3)))
+        return
+    # appel au débat
+    chroma_title("PROUVE-MOI", 140, 560, img, 0.0, lt)
+    chroma_title("QUE J'AI TORT", 120, 700, img, 0.12, lt, colors=(ORANGE, RED))
+    blink = int(t / BEAT) % 2
+    paste_c(img, op_button("D'ACCORD", GREEN, blink == 0), SAFE_CX - 215, 900, pop(lt, 0.3))
+    paste_c(img, op_button("PAS D'ACCORD", RED, blink == 1), SAFE_CX + 215, 900, pop(lt, 0.4))
+    caption(img, "Réponds en *commentaire* ↓", 54, 1080, 0.6, lt)
+
+
+def op_shake(t):
+    starts, _ = op_starts()
+    return shake_at(t, [starts[0], starts[2] + 0.1, starts[6]], amp=16)
+
+
+def make_opinion():
+    starts, total = op_starts()
+    return Fmt("opinion_goty", total + 0.4, lambda: NewsRoom(accent=RED, accent2=ORANGE), op_draw,
+               starts=starts, shake=op_shake)
+
 # ================================================================== registre & main
 FORMATS = {name: (lambda n=name: make_flash(n)) for name in FLASHES}
 FORMATS.update({
+    "opinion_goty": make_opinion,
     "vrai_faux": lambda: make_vrai_faux("vrai_faux"),
     "face_a_face": lambda: make_face_a_face("face_a_face"),
     # versions plus lentes, calées sur la voix off (voir voix_off.py)
