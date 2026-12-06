@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="OSINT//FR">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="referrer" content="no-referrer">
+  <title>OSINT//FR</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="static/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="static/app.css">
+</head>
+<body>
+  <canvas id="matrix" aria-hidden="true"></canvas>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- Connexion -->
+  <section id="login" class="login" hidden>
+    <div class="login-box">
+      <pre class="ascii" aria-hidden="true">+--------------------------+
+|  O S I N T  //  F R      |
+|  console multi-sources   |
++--------------------------+</pre>
+      <p class="login-title"><span class="blink">█</span> ACCÈS RESTREINT</p>
+      <p class="dim small">Saisis le jeton affiché au démarrage du serveur (ou scanne le QR code).</p>
+      <form id="login-form" autocomplete="off">
+        <label class="prompt-line">
+          <span class="ps1">token&gt;</span>
+          <input id="login-token" type="password" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Jeton d'accès">
+        </label>
+        <button class="btn btn-primary" type="submit">AUTHENTIFICATION</button>
+        <p id="login-error" class="err small" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <div class="logo glitch" data-text="OSINT//FR">OSINT//FR</div>
+      <div class="status">
+        <span id="net-dot" class="dot"></span>
+        <span id="net-label" class="dim">…</span>
+        <span id="clock" class="clock"></span>
+      </div>
+    </header>
+
+    <!-- ======================= RECHERCHE ======================= -->
+    <main id="view-search" class="view active" aria-label="Recherche">
+      <div class="console">
+        <div class="ps1-line"><span class="user">root</span><span class="dim">@</span><span class="host">osint-fr</span><span class="dim">:~$</span> <span id="zone-label" class="zone">zone:FR</span></div>
+        <form id="search-form" class="search" autocomplete="off">
+          <span class="caret">&gt;</span>
+          <input id="q" type="search" placeholder="e-mail, tél, pseudo, SIREN, nom, adresse, domaine, IP…" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Cible">
+          <button id="btn-clear" class="icon-btn" type="button" aria-label="Effacer" hidden>✕</button>
+          <button id="btn-run" class="run" type="submit" aria-label="Lancer">RUN</button>
+        </form>
+        <div id="chips" class="chips" role="radiogroup" aria-label="Type de cible"></div>
+      </div>
+
+      <nav id="trail" class="trail" aria-label="Piste d'enquête" hidden></nav>
+
+      <section id="results" class="results">
+        <div id="welcome" class="welcome">
+          <p class="typed">&gt; prêt. une cible, toutes les sources.</p>
+          <p id="mode-note" class="mode-note small" hidden><b>MODE AUTONOME</b> : tout tourne dans ton iPhone, sans serveur. Pseudo : vérification directe sur 11 services + liens vers 175 sites ; le scan maigret complet (plus de 3 000 sites) et holehe demandent le mode serveur.</p>
+          <ul class="sources">
+            <li><b>PSEUDO</b> maigret · plus de 3 000 sites, dont 340 français</li>
+            <li><b>E-MAIL</b> holehe (plus de 110 sites) · Gravatar · MX · fournisseur</li>
+            <li><b>TÉL</b> opérateur d'origine · zone · plages de démarchage ARCEP</li>
+            <li><b>ENTREPRISE / SIREN</b> SIRENE · RNE · dirigeants · finances · BODACC</li>
+            <li><b>PERSONNE</b> mandats sociaux (RNE) · BODACC · dorks</li>
+            <li><b>ADRESSE</b> BAN/IGN · commune · cadastre · entreprises voisines</li>
+            <li><b>DOMAINE</b> RDAP AFNIC · DNS · sous-domaines (crt.sh)</li>
+            <li><b>IP</b> géolocalisation · ASN · RDAP RIPE · DNS inverse</li>
+          </ul>
+          <p class="dim small">Touchez une valeur <span class="pivot-demo">↳ pivot</span> pour rebondir sur une nouvelle piste.</p>
+        </div>
+
+        <div id="run-head" class="run-head" hidden>
+          <div class="run-title"><span id="run-kind" class="badge">—</span> <span id="run-query"></span></div>
+          <div class="run-actions">
+            <span id="run-time" class="dim small"></span>
+            <button id="btn-stop" class="btn btn-danger btn-sm" type="button" hidden>STOP</button>
+          </div>
+        </div>
+
+        <div id="progress" class="progress" hidden>
+          <div class="bar"><div id="progress-fill" class="fill"></div></div>
+          <div id="progress-text" class="progress-text small"></div>
+        </div>
+
+        <details id="log-box" class="log-box" hidden>
+          <summary><span>JOURNAL</span> <span id="log-count" class="dim">0</span></summary>
+          <ol id="log" class="log"></ol>
+        </details>
+
+        <div id="hits" class="card card-hits" hidden>
+          <div class="card-head"><span class="badge badge-ok">LIVE</span><span id="hits-src" class="src">maigret · comptes trouvés</span></div>
+          <ul id="hits-list" class="hits-list"></ul>
+        </div>
+
+        <div id="cards" class="cards"></div>
+      </section>
+    </main>
+
+    <!-- ======================= DOSSIER ======================= -->
+    <main id="view-dossier" class="view" aria-label="Dossier">
+      <div class="view-head">
+        <h2>// DOSSIER</h2>
+        <div class="row">
+          <button id="dossier-share" class="btn btn-sm" type="button">PARTAGER</button>
+          <button id="dossier-md" class="btn btn-sm" type="button">COPIER .MD</button>
+          <button id="dossier-json" class="btn btn-sm" type="button">.JSON</button>
+          <button id="dossier-clear" class="btn btn-sm btn-danger" type="button">VIDER</button>
+        </div>
+      </div>
+      <p class="dim small">Épingle des cartes (📌) pendant tes recherches pour constituer un dossier exportable.</p>
+      <div id="dossier-cards" class="cards"></div>
+    </main>
+
+    <!-- ======================= HISTORIQUE ======================= -->
+    <main id="view-history" class="view" aria-label="Historique">
+      <div class="view-head">
+        <h2>// HISTORIQUE</h2>
+        <button id="history-clear" class="btn btn-sm btn-danger" type="button">EFFACER</button>
+      </div>
+      <ul id="history-list" class="history"></ul>
+    </main>
+
+    <!-- ======================= RÉGLAGES ======================= -->
+    <main id="view-settings" class="view" aria-label="Réglages">
+      <div class="view-head"><h2>// RÉGLAGES</h2></div>
+      <div class="settings">
+        <label class="field">
+          <span>Zone de recherche</span>
+          <select id="set-dep"></select>
+          <small class="dim">France entière ou un département : filtre les entreprises, les dirigeants et les adresses.</small>
+        </label>
+        <label class="field server-only">
+          <span>Périmètre pseudo (maigret)</span>
+          <select id="set-scope"></select>
+        </label>
+        <label class="field server-only">
+          <span>Délai par site : <b id="set-timeout-val">8</b> s</span>
+          <input id="set-timeout" type="range" min="3" max="20" step="1" value="8">
+        </label>
+        <label class="field switch">
+          <span>Pluie matricielle</span>
+          <input id="set-matrix" type="checkbox" switch>
+        </label>
+        <label class="field switch">
+          <span>Lignes de balayage CRT</span>
+          <input id="set-scan" type="checkbox" switch>
+        </label>
+        <label class="field switch">
+          <span>Garder l'écran allumé pendant un scan</span>
+          <input id="set-wake" type="checkbox" switch>
+        </label>
+        <button id="btn-logout" class="btn btn-danger server-only" type="button">DÉCONNEXION</button>
+
+        <div class="about">
+          <p><b>OSINT//FR</b> <span id="about-version" class="dim"></span></p>
+          <p class="dim small">Moteur pseudo : <a href="https://github.com/soxoj/maigret" target="_blank" rel="noopener">soxoj/maigret</a> (MIT) · e-mail : <a href="https://github.com/megadose/holehe" target="_blank" rel="noopener">megadose/holehe</a> (GPLv3) · données publiques : INSEE, RNE, BODACC, IGN/BAN, AFNIC, RIPE.</p>
+          <p class="warn small">Usage légal uniquement. Données personnelles : respecte le RGPD et la loi Informatique et Libertés. La collecte déloyale de données est un délit (art. 226-18 du Code pénal).</p>
+        </div>
+      </div>
+    </main>
+
+    <nav class="tabbar" aria-label="Navigation">
+      <button class="tab active" data-view="search" type="button"><span class="ico">⌕</span><span>Recherche</span></button>
+      <button class="tab" data-view="dossier" type="button"><span class="ico">▤</span><span>Dossier <b id="dossier-count" class="count" hidden>0</b></span></button>
+      <button class="tab" data-view="history" type="button"><span class="ico">◷</span><span>Historique</span></button>
+      <button class="tab" data-view="settings" type="button"><span class="ico">⚙</span><span>Réglages</span></button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="static/engine.js" defer></script>
+  <script src="static/app.js" defer></script>
+</body>
+</html>
