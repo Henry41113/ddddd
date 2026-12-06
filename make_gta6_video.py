@@ -1,48 +1,62 @@
 #!/usr/bin/env python3
-"""Vidéo TikTok verticale « 5 secrets de GTA 6 que 99 % des joueurs ratent ».
+"""Vidéo TikTok verticale (20 s) : « 5 astuces GTA 6 que personne n'utilise ».
 
-Format inspiré des TikToks GTA 6 qui ont percé : accroche dans la 1re seconde,
-compte à rebours 5 -> 1 (le meilleur à la fin), rythme rapide, appel aux
-commentaires. Visuel néon « coucher de soleil tropical » 100 % dessiné ici
-(aucun logo ni image du jeu).
+Astuces peu reprises (système de Heat, glitch vue 1re personne post-patch 1.003).
+Visuel : ville néon de nuit en parallaxe, gyrophares rouge/bleu, sous-titres
+mot par mot façon CapCut, transitions glitch + zoom punch, HUD 5 étoiles qui
+s'éteignent au fil du compte à rebours. Tout est dessiné ici : aucun logo ni
+image du jeu.
 
-Durée : 20 s. Usage : python3 make_gta6_video.py  ->  video/gta6_5_secrets.mp4
+Usage : python3 make_gta6_video.py  ->  video/gta6_5_secrets.mp4
 """
 import math
 import os
+import random
+import re
 import subprocess
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 W, H, FPS = 1080, 1920, 30
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "video", "gta6_5_secrets.mp4")
-FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-FONT_REG = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+FDIR = "/usr/share/fonts/opentype/inter/"
+F_BLACK = FDIR + "InterDisplay-Black.otf"
+F_BLACK_IT = FDIR + "InterDisplay-BlackItalic.otf"
 
-INTRO, TIP, OUTRO = 1.5, 3.3, 2.0  # 20 s au total
+INTRO, TIP, OUTRO = 1.6, 3.3, 1.9  # 20 s au total
 
-# (numéro du compte à rebours, titre, explication)
+YELLOW, PINK, CYAN = (255, 222, 40), (255, 46, 136), (40, 225, 255)
+RED, BLUE, WHITE, BLACK = (255, 30, 60), (30, 90, 255), (255, 255, 255), (0, 0, 0)
+
+SAFE_LEFT, SAFE_RIGHT = 70, W - 160
+SAFE_CX = (SAFE_LEFT + SAFE_RIGHT) // 2
+SAFE_W = SAFE_RIGHT - SAFE_LEFT
+
+# (numéro, icône, titre, sous-titre ; *mot* = mot surligné ; | = retour à la ligne)
 TIPS = [
-    (5, "Pousse les\nvoitures", "Voiture retournée ?\nMarche contre elle : « Pousser »."),
-    (4, "Ta portière\nest une arme", "Ouvre-la en roulant :\nle motard tombe."),
-    (3, "Le Mode Focus", "Clique les 2 joysticks :\nles rencontres cachées apparaissent."),
-    (2, "Ne farme pas\nle Chapitre 1", "Cet argent est perdu\nà la fin du chapitre."),
-    (1, "Le nid secret", "Grimpe la plus haute antenne\nde Vice City : cinématique cachée."),
+    (5, "shirt", "TENUE DE SECOURS",
+     "Range une *2e* *tenue* dans|ta voiture : l'icône|« tenue » de la Heat saute."),
+    (4, "cam", "CAMÉRAS : AVANT",
+     "Casse-les *AVANT* le coup :|la vidéo locale disparaît.|La vidéo *cloud*, jamais."),
+    (3, "duo", "SÉPARE LE DUO",
+     "Jason et Lucia *séparés*|= l'icône « duo »|s'efface direct."),
+    (2, "badge", "CALME LE FLIC",
+     "1 étoile ? Vise le flic|en mode Focus : l'option|*pacifique* efface l'étoile."),
+    (1, "eye", "VUE FPS CACHÉE",
+     "2 voitures perso + garage|+ téléphone = *1re* *personne*.|Marche après le patch 1.003."),
 ]
 
-PINK, CYAN, YELLOW, WHITE = (255, 70, 170), (60, 230, 255), (255, 214, 90), (255, 255, 255)
-SAFE_LEFT, SAFE_RIGHT = 80, W - 170
-SAFE_CX = (SAFE_LEFT + SAFE_RIGHT) // 2
 TOTAL = INTRO + TIP * len(TIPS) + OUTRO
 N_FRAMES = int(round(TOTAL * FPS))
+random.seed(7)
 
 _fonts = {}
 
 
-def font(size, bold=True):
-    key = (size, bold)
+def font(size, italic=False):
+    key = (int(size), italic)
     if key not in _fonts:
-        _fonts[key] = ImageFont.truetype(FONT_BOLD if bold else FONT_REG, size)
+        _fonts[key] = ImageFont.truetype(F_BLACK_IT if italic else F_BLACK, int(size))
     return _fonts[key]
 
 
@@ -50,225 +64,364 @@ def clamp(x, a=0.0, b=1.0):
     return max(a, min(b, x))
 
 
-def ease_out_cubic(t):
-    return 1 - (1 - clamp(t)) ** 3
-
-
-def ease_out_back(t, s=1.9):
-    t = clamp(t) - 1
-    return t * t * ((s + 1) * t + s) + 1
-
-
 def phase(t, start, dur):
     return clamp((t - start) / dur)
 
 
-# ----------------------------------------------------------- décor statique
-def lerp(c1, c2, k):
-    return tuple(int(a + (b - a) * k) for a, b in zip(c1, c2))
+def ease_out_cubic(t):
+    return 1 - (1 - clamp(t)) ** 3
 
 
-def palm(d, x, base_y, height, lean, color):
-    """Silhouette de palmier : tronc courbé + palmes."""
-    pts = []
-    for i in range(21):
-        k = i / 20
-        pts.append((x + lean * k * k, base_y - height * k))
-    for i in range(len(pts) - 1):
-        w = 26 - 14 * i / 20
-        d.line([pts[i], pts[i + 1]], fill=color, width=int(w))
-    tx, ty = pts[-1]
-    for ang in (-170, -140, -105, -70, -35, -10, 200, 160):
-        a = math.radians(ang)
-        leaf = []
-        for j in range(12):
-            k = j / 11
-            r = 230 * k
-            droop = 90 * k * k
-            leaf.append((tx + math.cos(a) * r, ty + math.sin(a) * r * 0.55 + droop))
-        for j in range(len(leaf) - 1):
-            d.line([leaf[j], leaf[j + 1]], fill=color, width=int(22 * (1 - j / 12)) + 3)
-    d.ellipse([tx - 22, ty - 18, tx + 22, ty + 18], fill=color)
+def ease_out_back(t, s=2.2):
+    t = clamp(t) - 1
+    return t * t * ((s + 1) * t + s) + 1
 
 
-def build_backdrop():
-    sky = Image.new("RGB", (1, 256))
-    top, mid, low = (18, 6, 48), (120, 20, 120), (255, 110, 90)
-    for y in range(256):
-        k = y / 255
-        sky.putpixel((0, y), lerp(top, mid, k / 0.6) if k < 0.6 else lerp(mid, low, (k - 0.6) / 0.4))
-    img = sky.resize((W, H), Image.BILINEAR)
-    d = ImageDraw.Draw(img, "RGBA")
-
-    # soleil rayé
-    cx, cy, r = W // 2, 1420, 330
-    sun = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(sun)
-    for y in range(cy - r, cy + r):
-        k = (y - (cy - r)) / (2 * r)
-        hw = math.sqrt(max(0, r * r - (y - cy) ** 2))
-        sd.line([(cx - hw, y), (cx + hw, y)], fill=lerp((255, 230, 90), (255, 60, 150), k) + (255,))
-    for i in range(7):
-        y = cy + 30 + i * 42
-        sd.rectangle([0, y, W, y + 6 + i * 3], fill=(0, 0, 0, 0))
-    glow = sun.filter(ImageFilter.GaussianBlur(60))
-    img.paste(glow, (0, 0), glow)
-    img.paste(sun, (0, 0), sun)
-
-    # mer + grille néon
-    horizon = 1560
-    d.rectangle([0, horizon, W, H], fill=(25, 5, 45, 255))
-    for i in range(1, 14):
-        y = horizon + (i ** 1.9) * 2.2
-        d.line([(0, y), (W, y)], fill=PINK + (110,), width=2)
-    for i in range(-12, 13):
-        d.line([(W / 2 + i * 30, horizon), (W / 2 + i * 260, H)], fill=PINK + (90,), width=2)
-
-    # palmiers
-    sil = (12, 2, 28)
-    palm(d, 60, horizon + 40, 1050, 140, sil)
-    palm(d, 210, horizon + 60, 760, 80, sil)
-    palm(d, W - 120, horizon + 40, 980, -170, sil)
-    # assombrir le centre pour la lisibilité du texte
-    veil = Image.new("RGBA", (W, H), (10, 0, 25, 70))
-    img.paste(veil, (0, 0), veil)
-    return img
+def lerp(a, b, k):
+    return tuple(int(x + (y - x) * k) for x, y in zip(a, b))
 
 
-BACKDROP = None
-
-
-def background(t):
-    img = BACKDROP.copy()
-    # légère respiration lumineuse + scanline qui défile
-    d = ImageDraw.Draw(img, "RGBA")
-    y = int((t * 420) % (H + 200)) - 100
-    d.rectangle([0, y, W, y + 90], fill=(255, 255, 255, 5))
-    return img
-
-
-# -------------------------------------------------------------------- texte
-def text_layer(text, size, color, bold=True, spacing=16, glow=True, alpha=1.0):
-    f = font(max(8, int(size)), bold)
-    probe = ImageDraw.Draw(Image.new("L", (1, 1)))
-    bb = probe.multiline_textbbox((0, 0), text, font=f, align="center", spacing=spacing)
-    tw, th = math.ceil(bb[2] - bb[0]), math.ceil(bb[3] - bb[1])
-    pad = 50
-    layer = Image.new("RGBA", (tw + 2 * pad, th + 2 * pad), (0, 0, 0, 0))
-    a = int(255 * clamp(alpha))
-    pos = (pad - bb[0], pad - bb[1])
-    if glow:
-        g = Image.new("RGBA", layer.size, (0, 0, 0, 0))
-        ImageDraw.Draw(g).multiline_text(pos, text, font=f, fill=color + (a,), align="center",
-                                         spacing=spacing)
-        g = g.filter(ImageFilter.GaussianBlur(14))
-        layer.alpha_composite(g)
-        layer.alpha_composite(g)
-    ld = ImageDraw.Draw(layer)
-    ld.multiline_text((pos[0] + 4, pos[1] + 6), text, font=f, fill=(0, 0, 0, int(a * 0.55)),
-                      align="center", spacing=spacing)
-    ld.multiline_text(pos, text, font=f, fill=(WHITE if glow else color) + (a,), align="center",
-                      spacing=spacing, stroke_width=0)
-    if glow:  # liseré couleur
-        ld.multiline_text(pos, text, font=f, fill=WHITE + (a,), align="center", spacing=spacing,
-                          stroke_width=3, stroke_fill=color + (a,))
+# ================================================================ décor
+def skyline(width, height, rng, base_col, win_cols, min_h, max_h, bw=(60, 160), lit=0.35):
+    layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    x = -20
+    while x < width:
+        w = rng.randint(*bw)
+        h = rng.randint(min_h, max_h)
+        top = height - h
+        d.rectangle([x, top, x + w, height], fill=base_col)
+        if rng.random() < 0.3:  # antenne
+            d.line([x + w // 2, top, x + w // 2, top - rng.randint(40, 120)], fill=base_col, width=4)
+        if rng.random() < 0.35:  # bandeau néon
+            c = rng.choice([PINK, CYAN])
+            y = top + rng.randint(20, 80)
+            d.rectangle([x + 6, y, x + w - 6, y + 7], fill=c + (255,))
+        for wy in range(top + 18, height - 10, 26):
+            for wx in range(x + 10, x + w - 12, 20):
+                if rng.random() < lit:
+                    d.rectangle([wx, wy, wx + 9, wy + 13], fill=rng.choice(win_cols) + (255,))
+        x += w + rng.randint(0, 12)
     return layer
 
 
-def put(img, layer, cy, dx=0, dy=0, scale=1.0):
+def build_static():
+    rng = random.Random(3)
+    sky = Image.new("RGB", (1, 256))
+    stops = [(0.0, (4, 2, 18)), (0.5, (32, 8, 70)), (0.78, (120, 20, 110)), (1.0, (255, 70, 120))]
+    for y in range(256):
+        k = y / 255
+        for (k0, c0), (k1, c1) in zip(stops, stops[1:]):
+            if k0 <= k <= k1:
+                sky.putpixel((0, y), lerp(c0, c1, (k - k0) / (k1 - k0)))
+    sky = sky.resize((W, H), Image.BILINEAR)
+    sd = ImageDraw.Draw(sky)
+    for _ in range(160):  # étoiles du ciel
+        x, y = rng.randint(0, W), rng.randint(0, 900)
+        v = rng.randint(90, 220)
+        sd.point((x, y), fill=(v, v, v))
+
+    far = skyline(2400, 900, rng, (45, 18, 80, 255), [(150, 90, 200), (110, 70, 170)], 250, 620,
+                  lit=0.18)
+    far = far.filter(ImageFilter.GaussianBlur(2))
+    near = skyline(2600, 760, rng, (8, 3, 20, 255),
+                   [(255, 210, 120), (255, 120, 190), (120, 230, 255)], 220, 700, bw=(90, 220), lit=0.2)
+    haze = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(haze).ellipse([-300, 1350, W + 300, 2300], fill=PINK + (90,))
+    haze = haze.filter(ImageFilter.GaussianBlur(120))
+
+    def glow(color, cx, cy):
+        g = Image.new("RGB", (W // 4, H // 4), BLACK)
+        ImageDraw.Draw(g).ellipse([cx // 4 - 140, cy // 4 - 200, cx // 4 + 140, cy // 4 + 200],
+                                  fill=color)
+        g = g.filter(ImageFilter.GaussianBlur(60)).resize((W, H), Image.BILINEAR)
+        return [g.point(lambda v, k=k: int(v * k / 8)) for k in range(9)]
+
+    red = glow(RED, -60, 380)
+    blue = glow(BLUE, W + 60, 380)
+
+    vig = Image.new("L", (W // 8, H // 8), 0)
+    ImageDraw.Draw(vig).ellipse([-W // 16, -H // 32, W // 8 + W // 16, H // 8 + H // 32], fill=255)
+    vig = vig.filter(ImageFilter.GaussianBlur(18)).resize((W, H), Image.BILINEAR)
+    vig = vig.point(lambda v: int((255 - v) * 0.85))
+    vignette = Image.new("RGBA", (W, H), BLACK + (0,))
+    vignette.putalpha(vig)
+
+    veil = Image.new("L", (1, 64), 0)
+    for y in range(64):
+        k = y / 63
+        veil.putpixel((0, y), int(150 * math.exp(-((k - 0.42) / 0.26) ** 2)))
+    veil = veil.resize((W, H), Image.BILINEAR)
+    veil_img = Image.new("RGBA", (W, H), (6, 0, 18, 0))
+    veil_img.putalpha(veil)
+
+    grain = [Image.effect_noise((W // 2, H // 2), 40).resize((W, H)).convert("RGB")
+             for _ in range(4)]
+    return dict(veil=veil_img, sky=sky, far=far, near=near, haze=haze, red=red, blue=blue, vignette=vignette,
+                grain=grain)
+
+
+S = None
+PARTICLES = [(random.random() * W, random.random() * H, random.uniform(2, 6),
+              random.uniform(20, 70), random.choice([PINK, CYAN, YELLOW])) for _ in range(40)]
+
+
+def background(t):
+    img = S["sky"].copy()
+    img.paste(S["far"], (-int(80 + t * 14), H - 900 - 120), S["far"])
+    img.paste(S["near"], (-int(200 + t * 34), H - 760), S["near"])
+    img.paste(S["haze"], (0, 0), S["haze"])
+    s = math.sin(t * 2 * math.pi * 2.2)  # gyrophares
+    img = ImageChops.add(img, S["red"][int(8 * max(0, s))])
+    img = ImageChops.add(img, S["blue"][int(8 * max(0, -s))])
+    img = img.convert("RGBA")
+    d = ImageDraw.Draw(img, "RGBA")
+    for x, y, r, sp, c in PARTICLES:  # particules néon
+        yy = (y - t * sp) % H
+        xx = x + 20 * math.sin(t + y)
+        d.ellipse([xx - r, yy - r, xx + r, yy + r], fill=c + (110,))
+    img.alpha_composite(S["veil"])  # voile doux pour la lisibilité
+    return img
+
+
+def finish(img, t):
+    img = img.convert("RGB")
+    img.paste(S["vignette"], (0, 0), S["vignette"])
+    return Image.blend(img, S["grain"][int(t * FPS) % 4], 0.05)
+
+
+# ============================================================ typographie
+_cache = {}
+
+
+def text_img(text, size, fill, stroke=0, stroke_fill=BLACK, italic=False):
+    key = (text, int(size), fill, stroke, stroke_fill, italic)
+    if key in _cache:
+        return _cache[key]
+    f = font(size, italic)
+    bb = f.getbbox(text, stroke_width=stroke)
+    asc, desc = f.getmetrics()  # hauteur fixe => même ligne de base pour tous les mots
+    w, h = bb[2] - bb[0] + 20, asc + desc + 2 * stroke + 20
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(im).text((10 - bb[0], 10 + stroke), text, font=f, fill=fill,
+                            stroke_width=stroke, stroke_fill=stroke_fill)
+    _cache[key] = im
+    return im
+
+
+def paste_c(img, layer, cx, cy, scale=1.0, alpha=1.0, angle=0):
+    if alpha <= 0.01 or scale <= 0.01:
+        return
     if scale != 1.0:
         layer = layer.resize((max(1, int(layer.width * scale)), max(1, int(layer.height * scale))),
-                             Image.BILINEAR)
-    img.paste(layer, (int(SAFE_CX - layer.width / 2 + dx), int(cy - layer.height / 2 + dy)), layer)
+                             Image.BICUBIC)
+    if angle:
+        layer = layer.rotate(angle, resample=Image.BICUBIC, expand=True)
+    if alpha < 1.0:
+        layer = layer.copy()
+        layer.putalpha(layer.getchannel("A").point(lambda v: int(v * alpha)))
+    img.alpha_composite(layer, (int(cx - layer.width / 2), int(cy - layer.height / 2)))
 
 
-def draw(img, text, size, cy, color=WHITE, alpha=1.0, dx=0, dy=0, scale=1.0, bold=True,
-         glow=True, spacing=16, card=False):
-    if alpha <= 0.01:
-        return
-    layer = text_layer(text, size, color, bold, spacing, glow, alpha)
-    if card:  # panneau sombre derrière le texte pour la lisibilité
-        bg = Image.new("RGBA", layer.size, (0, 0, 0, 0))
-        ImageDraw.Draw(bg).rounded_rectangle([10, 14, layer.width - 10, layer.height - 14],
-                                             radius=34, fill=(15, 0, 35, int(185 * alpha)))
-        bg.alpha_composite(layer)
-        layer = bg
-    put(img, layer, cy, dx, dy, scale)
+def chroma_title(text, size, cy, img, t0, t, max_w=SAFE_W, offset=10):
+    """Gros titre italique avec décalage chromatique rose/cyan + pop."""
+    base = text_img(text, size, WHITE, 10, BLACK, italic=True)
+    fit = min(1.0, max_w / base.width)
+    p = ease_out_back(phase(t, t0, 0.35))
+    sc = fit * (0.3 + 0.7 * p)
+    a = phase(t, t0, 0.12)
+    jit = 4 * math.sin(t * 40) * (1 - phase(t, t0, 0.5))
+    paste_c(img, text_img(text, size, CYAN, 10, CYAN, True), SAFE_CX - offset + jit, cy, sc, a * 0.9)
+    paste_c(img, text_img(text, size, PINK, 10, PINK, True), SAFE_CX + offset - jit, cy, sc, a * 0.9)
+    paste_c(img, base, SAFE_CX, cy, sc, a)
 
 
-def pill(img, text, cy, color, alpha):
-    if alpha <= 0.01:
-        return
-    f = font(44)
-    probe = ImageDraw.Draw(img)
-    bb = probe.textbbox((0, 0), text, font=f)
-    tw, th = bb[2] - bb[0], bb[3] - bb[1]
-    layer = Image.new("RGBA", (tw + 70, th + 44), (0, 0, 0, 0))
-    a = int(255 * alpha)
-    d = ImageDraw.Draw(layer)
-    d.rounded_rectangle([0, 0, layer.width - 1, layer.height - 1], radius=layer.height // 2,
-                        fill=color + (a,))
-    d.text((35 - bb[0], 22 - bb[1]), text, font=f, fill=(20, 0, 40, a))
-    put(img, layer, cy)
+def caption(img, spec, size, cy, t0, t, line_h=None, stagger=0.045, alpha=1.0):
+    """Sous-titre mot par mot ; *mot* = surligné jaune ; | = nouvelle ligne."""
+    line_h = line_h or int(size * 1.32)
+    lines = [l.split() for l in spec.split("|")]
+    space = size * 0.28
+    f = font(size)
+    y = cy - (len(lines) - 1) * line_h / 2
+    k = 0
+    for words in lines:
+        items = []
+        for w in words:
+            m = re.match(r"^\*(.+)\*([.,:;!?]*)$", w)
+            hl = bool(m)
+            if m:
+                w = m.group(1) + m.group(2)
+            items.append((w, hl, f.getlength(w) + (34 if hl else 0)))
+        total = sum(i[2] for i in items) + space * (len(items) - 1)
+        fit = min(1.0, SAFE_W / total)
+        x = SAFE_CX - total * fit / 2
+        for w, hl, wl in items:
+            p = phase(t, t0 + k * stagger, 0.18)
+            k += 1
+            cx = x + wl * fit / 2
+            x += (wl + space) * fit
+            if p <= 0:
+                continue
+            sc = fit * (1.35 - 0.35 * ease_out_cubic(p))
+            if hl:
+                im = text_img(w, size, BLACK)
+                box = Image.new("RGBA", (im.width + 18, im.height + 6), (0, 0, 0, 0))
+                ImageDraw.Draw(box).rounded_rectangle([0, 0, box.width - 1, box.height - 1],
+                                                      radius=16, fill=YELLOW + (255,))
+                box.alpha_composite(im, (9, 3))
+                paste_c(img, box, cx, y, sc, alpha * min(1, p * 2), angle=-2)
+            else:
+                paste_c(img, text_img(w, size, WHITE, 7, BLACK), cx, y, sc, alpha * min(1, p * 2))
+        y += line_h
 
 
-# ------------------------------------------------------------------- scènes
+# ================================================================ icônes
+def medallion(kind, color):
+    sz = 360
+    c, r = sz / 2, 130
+    ring = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+    ImageDraw.Draw(ring).ellipse([c - r, c - r, c + r, c + r], outline=color + (255,), width=12)
+    glow = ring.filter(ImageFilter.GaussianBlur(16))
+    out = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+    out.alpha_composite(glow)
+    out.alpha_composite(glow)
+    d = ImageDraw.Draw(out)
+    d.ellipse([c - r, c - r, c + r, c + r], fill=(15, 5, 35, 235))
+    out.alpha_composite(ring)
+    d = ImageDraw.Draw(out)
+    lw, col = 11, WHITE
+    if kind == "shirt":
+        pts = [(c - 70, c - 55), (c - 30, c - 75), (c - 12, c - 58), (c + 12, c - 58), (c + 30, c - 75),
+               (c + 70, c - 55), (c + 55, c - 18), (c + 38, c - 26), (c + 38, c + 70), (c - 38, c + 70),
+               (c - 38, c - 26), (c - 55, c - 18)]
+        d.polygon(pts, outline=col, width=lw)
+        d.line([c + 40, c + 20, c + 80, c + 20], fill=YELLOW, width=8)
+        d.polygon([(c + 80, c + 6), (c + 98, c + 20), (c + 80, c + 34)], fill=YELLOW)
+    elif kind == "cam":
+        d.rounded_rectangle([c - 70, c - 40, c + 40, c + 15], radius=12, outline=col, width=lw)
+        d.polygon([(c + 40, c - 25), (c + 75, c - 45), (c + 75, c + 30), (c + 40, c + 10)],
+                  outline=col, width=lw)
+        d.line([c - 20, c + 15, c - 20, c + 60, c - 60, c + 60], fill=col, width=lw)
+        d.ellipse([c - 55, c - 25, c - 35, c - 5], fill=RED)
+        d.line([c - 85, c - 85, c + 85, c + 85], fill=RED, width=14)
+    elif kind == "duo":
+        for dx in (-42, 42):
+            d.ellipse([c + dx - 24, c - 70, c + dx + 24, c - 22], outline=col, width=lw)
+            d.arc([c + dx - 46, c - 10, c + dx + 46, c + 90], 180, 360, fill=col, width=lw)
+        d.line([c, c - 85, c, c + 60], fill=YELLOW, width=8)
+    elif kind == "badge":
+        star = []
+        for i in range(10):
+            a = -math.pi / 2 + i * math.pi / 5
+            rr = 82 if i % 2 == 0 else 38
+            star.append((c + rr * math.cos(a), c + 6 + rr * math.sin(a)))
+        d.polygon(star, outline=col, width=lw)
+        d.line([c - 22, c + 6, c - 4, c + 26, c + 28, c - 14], fill=YELLOW, width=12)
+    elif kind == "eye":
+        d.arc([c - 85, c - 55, c + 85, c + 55], 200, 340, fill=col, width=lw)
+        d.arc([c - 85, c - 55, c + 85, c + 55], 20, 160, fill=col, width=lw)
+        d.ellipse([c - 32, c - 32, c + 32, c + 32], fill=YELLOW)
+        d.ellipse([c - 13, c - 13, c + 13, c + 13], fill=BLACK)
+    return out
+
+
+MEDALS = {}
+
+
+def star_shape(r):
+    pts = []
+    for i in range(10):
+        a = -math.pi / 2 + i * math.pi / 5
+        rr = r if i % 2 == 0 else r * 0.45
+        pts.append((rr * math.cos(a), rr * math.sin(a)))
+    return pts
+
+
+def hud_stars(img, lit, blink_idx=None, blink_t=0.0):
+    """5 étoiles de recherche ; celle de blink_idx clignote puis s'éteint."""
+    d = ImageDraw.Draw(img)
+    gap, r, y = 92, 34, 210
+    x0 = SAFE_CX - gap * 2
+    for i in range(5):
+        cx = x0 + i * gap
+        on = i < lit
+        if blink_idx == i:
+            on = blink_t < 0.5 and int(blink_t * 14) % 2 == 0
+        pts = [(cx + px, y + py) for px, py in star_shape(r)]
+        d.polygon([(px + 4, py + 5) for px, py in pts], fill=(0, 0, 0, 160))
+        if on:
+            d.polygon(pts, fill=WHITE, outline=BLACK, width=4)
+        else:
+            d.polygon(pts, fill=(60, 50, 80, 200), outline=(20, 15, 30), width=4)
+
+
+def progress(img, t, color):
+    d = ImageDraw.Draw(img)
+    bw, by = 620, 1400
+    bx = SAFE_CX - bw / 2
+    d.rounded_rectangle([bx, by, bx + bw, by + 14], radius=7, fill=(255, 255, 255, 60))
+    d.rounded_rectangle([bx, by, bx + bw * clamp(t / TIP), by + 14], radius=7, fill=color + (255,))
+
+
+# ================================================================ scènes
 def scene_intro(img, t):
-    out = 1 - phase(t, INTRO - 0.25, 0.25)
-    shake = 8 * math.sin(t * 60) * (1 - phase(t, 0, 0.4))
-    pill(img, "ATTENTION", 420, YELLOW, min(phase(t, 0, 0.15), out))
-    p = ease_out_back(phase(t, 0.0, 0.45))
-    draw(img, "5 SECRETS\nDE GTA 6", 128, 700, PINK, alpha=out, scale=0.3 + 0.7 * p, dx=shake,
-         spacing=10)
-    p2 = ease_out_cubic(phase(t, 0.3, 0.35))
-    draw(img, "que 99 % des joueurs\nratent", 70, 1000, CYAN, alpha=min(p2, out),
-         dy=(1 - p2) * 100)
-    p3 = phase(t, 0.7, 0.25)
-    draw(img, "le n°1 est fou", 50, 1190, YELLOW, alpha=min(p3, out) * 0.95, glow=False,
-         scale=1 + 0.05 * math.sin(t * 10))
+    hud_stars(img, 5 if int(t * 8) % 2 == 0 else 0)
+    caption(img, "SI TU JOUES À GTA 6...", 54, 470, 0.0, t, stagger=0.04)
+    chroma_title("5 ASTUCES", 190, 720, img, 0.15, t, offset=12)
+    caption(img, "que *PERSONNE*|n'utilise", 104, 1000, 0.5, t, stagger=0.08)
 
 
 def scene_tip(img, i, t):
-    num, title, desc = TIPS[i]
-    out = 1 - phase(t, TIP - 0.22, 0.22)
-    exit_dy = -(1 - out) * 120
-
-    # flash blanc à l'entrée
-    if t < 0.12:
-        flash = Image.new("RGBA", (W, H), (255, 255, 255, int(160 * (1 - t / 0.12))))
-        img.paste(flash, (0, 0), flash)
-
-    pill(img, "SECRET" if num != 1 else "LE MEILLEUR", 330, CYAN if num != 1 else YELLOW, out)
-
-    pn = ease_out_back(phase(t, 0.0, 0.4))
-    color = PINK if num != 1 else YELLOW
-    draw(img, f"#{num}", 230, 560, color, alpha=out, scale=0.2 + 0.8 * pn, dy=exit_dy)
-
-    pt = ease_out_cubic(phase(t, 0.15, 0.35))
-    draw(img, title, 96, 840, WHITE if num != 1 else YELLOW, alpha=min(pt, out),
-         dx=(1 - pt) * 260, dy=exit_dy, glow=False, spacing=12)
-
-    pd = ease_out_cubic(phase(t, 0.4, 0.35))
-    draw(img, desc, 52, 1110, WHITE, alpha=min(pd, out), dy=(1 - pd) * 70 + exit_dy, bold=False,
-         glow=False, spacing=18, card=True)
-
-    # barre de temps de lecture
-    d = ImageDraw.Draw(img, "RGBA")
-    bw = 640
-    bx, by = SAFE_CX - bw / 2, 1360
-    d.rounded_rectangle([bx, by, bx + bw, by + 10], radius=5, fill=(255, 255, 255, 60))
-    d.rounded_rectangle([bx, by, bx + bw * clamp(t / TIP), by + 10], radius=5, fill=color + (255,))
+    num, _, title, desc = TIPS[i]
+    color = YELLOW if num == 1 else (PINK if i % 2 == 0 else CYAN)
+    hud_stars(img, 5 - i, blink_idx=4 - i, blink_t=t)
+    chroma_title(f"#{num}", 210, 400, img, 0.0, t, offset=9)
+    p = ease_out_back(phase(t, 0.08, 0.4))
+    paste_c(img, MEDALS[i], SAFE_CX, 680 + 6 * math.sin(t * 3), 1.0 * p, phase(t, 0.08, 0.1),
+            angle=6 * math.sin(t * 5))
+    chroma_title(title, 96, 925, img, 0.2, t, offset=5)
+    caption(img, desc, 60, 1165, 0.42, t, line_h=84, stagger=0.05)
+    progress(img, t, color)
 
 
 def scene_outro(img, t):
-    p = ease_out_back(phase(t, 0, 0.45))
-    draw(img, "Tu en connaissais\ncombien ?", 104, 720, PINK, alpha=phase(t, 0, 0.2),
-         scale=0.5 + 0.5 * p, spacing=12)
-    p2 = ease_out_cubic(phase(t, 0.35, 0.4))
-    draw(img, "Note-toi /5 en commentaire", 52, 960, CYAN, alpha=p2, dy=(1 - p2) * 60)
-    p3 = phase(t, 0.8, 0.3)
-    draw(img, "Partie 2 avec 5 nouveaux secrets ?\nAbonne-toi.", 44, 1140, YELLOW, alpha=p3,
-         glow=False, bold=False, scale=1 + 0.04 * math.sin(t * 8), card=True)
+    hud_stars(img, 0)
+    chroma_title("TU EN CONNAISSAIS", 92, 640, img, 0.0, t, offset=6)
+    chroma_title("COMBIEN ?", 170, 790, img, 0.12, t, offset=10)
+    caption(img, "Commente ton *score* */5*", 66, 1010, 0.4, t, stagger=0.06)
+    if t > 0.8:
+        pill = text_img("PARTIE 2 ? ABONNE-TOI", 50, BLACK)
+        box = Image.new("RGBA", (pill.width + 60, pill.height + 30), (0, 0, 0, 0))
+        ImageDraw.Draw(box).rounded_rectangle([0, 0, box.width - 1, box.height - 1], radius=40,
+                                              fill=PINK + (255,))
+        box.alpha_composite(pill, (30, 15))
+        pulse = 1 + 0.06 * math.sin(t * 12)
+        paste_c(img, box, SAFE_CX, 1200, pulse * ease_out_back(phase(t, 0.8, 0.3)))
+
+
+# ============================================================ transitions
+STARTS = [0.0] + [INTRO + i * TIP for i in range(len(TIPS))] + [INTRO + TIP * len(TIPS)]
+
+
+def punch_and_glitch(img, dt):
+    if dt < 0.28:  # zoom punch
+        z = 1 + 0.10 * (1 - ease_out_cubic(dt / 0.28))
+        cw, ch = int(W / z), int(H / z)
+        img = img.crop(((W - cw) // 2, (H - ch) // 2, (W + cw) // 2, (H + ch) // 2)).resize(
+            (W, H), Image.BILINEAR)
+    if dt < 0.16:  # glitch RGB + tranches décalées
+        k = 1 - dt / 0.16
+        r, g, b = img.split()
+        off = int(26 * k)
+        img = Image.merge("RGB", (ImageChops.offset(r, off, 0), g, ImageChops.offset(b, -off, 0)))
+        rng = random.Random(int(dt * 1000))
+        for _ in range(int(8 * k)):
+            y = rng.randint(0, H - 80)
+            band = img.crop((0, y, W, y + rng.randint(20, 90)))
+            img.paste(band, (rng.randint(-80, 80), y))
+    if dt < 0.07:  # flash
+        img = Image.blend(img, Image.new("RGB", (W, H), WHITE), 0.55 * (1 - dt / 0.07))
+    return img
 
 
 def render(frame):
@@ -278,23 +431,27 @@ def render(frame):
         scene_intro(img, t)
     elif t < INTRO + TIP * len(TIPS):
         lt = t - INTRO
-        i = int(lt // TIP)
+        i = min(int(lt // TIP), len(TIPS) - 1)
         scene_tip(img, i, lt - i * TIP)
     else:
         scene_outro(img, t - INTRO - TIP * len(TIPS))
-    return img
+    img = finish(img, t)
+    start = max(s for s in STARTS if s <= t + 1e-9)
+    return punch_and_glitch(img, t - start)
 
 
 def main():
-    global BACKDROP
-    BACKDROP = build_backdrop()
+    global S
+    S = build_static()
+    for i, (num, icon, _, _) in enumerate(TIPS):
+        MEDALS[i] = medallion(icon, YELLOW if num == 1 else (PINK if i % 2 == 0 else CYAN))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
            "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium",
-           "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", OUT]
+           "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", OUT]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for i in range(N_FRAMES):
-        proc.stdin.write(render(i).convert("RGB").tobytes())
+        proc.stdin.write(render(i).tobytes())
         if i % FPS == 0:
             print(f"\r{i // FPS:>2}/{int(TOTAL)} s", end="", flush=True)
     proc.stdin.close()
