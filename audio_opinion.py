@@ -57,9 +57,39 @@ VOICES = {  # orthographe phonétique pour la synthèse vocale (le texte à l'é
         "Et la meilleure I A ? Les trois premières sont à moins d'un point d'écart.",
         "Et toi, tu es abonné à une I A ? Dis-le en commentaire.",
     ],
+    "gta6_pc": [
+        "Tu as téléchargé Jé Té A six sur Pé Cé ? Tu t'es fait piéger.",
+        "Il n'existe aucune version Pé Cé officielle. Seulement Pé Èsse 5 et Ixbox.",
+        "Un : les fausses versions cachent un virus.",
+        "Deux : on parle de cent vingt-quatre faux projets. Cinquante-neuf comptes. La même arnaque.",
+        "Trois : il neutralise ton antivirus, en douce.",
+        "Quatre : il peut donner le contrôle de ton Pé Cé à des pirates.",
+        "Mais dans ses propres plaintes, la maison mère de Rockstar parle d'une sortie commerciale à venir. La vraie version Pé Cé, c'est pour plus tard.",
+        "Tu l'attends sur Pé Cé, ou t'es déjà sur console ?",
+    ],
+    "gta6_tue": [
+        "Le jeu vidéo est mort. Merci Jé Té A six.",
+        "Exagéré ? Sur Plèï Stécheune, les autres jeux ont perdu trente-huit pour cent de joueurs par jour.",
+        "Un : Kol of Diouti, moins cinquante-six pour cent.",
+        "Deux : Batelfild six, moins cinquante-sept.",
+        "Trois : Cyberpunk, moins soixante-trois.",
+        "Quatre : Jé Té A six, vingt-sept millions de joueurs par jour. Quatre fois Fortnaïte.",
+        "Sauf que samedi soir, Fortnaïte a riposté : record absolu, plus de dix-neuf millions de joueurs en même temps.",
+        "Alors, le jeu vidéo est mort ? Team Jé Té A, ou team Fortnaïte ?",
+    ],
+    "gta6_fini": [
+        "Personne n'a terminé Jé Té A six. Même pas toi.",
+        "Seulement trois virgule cinq pour cent des joueurs Plèï Stécheune ont vu la fin.",
+        "Un : fin novembre, quarante-quatre pour cent n'avaient même pas fini le chapitre un.",
+        "Deux : en onze jours, trente-six heures de jeu en moyenne.",
+        "Trois : un des patrons de Rockstar a mis quatre-vingts heures, histoire et bonus compris.",
+        "Mais Louisse Enrikè, lui, dit l'avoir déjà fini. Entre deux matchs du Pé Èsse Jé.",
+        "Et toi, tu en es à quel chapitre ?",
+    ],
 }
 LINES = VOICES[NAME]
-TWIST_SFX = {"opinion_goty": "boom", "opinion_sims": "tape", "ia_gratuite": "boom"}  # bruitage de la chute
+TWIST_SFX = {"opinion_goty": "boom", "opinion_sims": "tape", "ia_gratuite": "boom", "gta6_pc": "boom", "gta6_tue": "boom",
+             "gta6_fini": "tape"}  # bruitage de la chute
 PIPER_MODEL = os.path.join(ROOT, "audio", "opinion", "piper", "fr_FR-siwis-medium.onnx")  # rhasspy/piper-voices (Hugging Face)
 PIPER_SPEED = 0.9   # length_scale < 1 = débit plus rapide, plus « TikTok »
 
@@ -131,13 +161,17 @@ def cmd_piper():
              "silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
              "highpass=f=90,equalizer=f=3200:t=q:w=1.2:g=3,"
              "acompressor=threshold=-20dB:ratio=3:attack=5:release=80:makeup=2")
+    only = {int(k) for k in os.environ.get("ONLY", "").split(",") if k.strip()}
     for i, text in enumerate(LINES):
+        if only and i not in only:
+            continue
         run([sys.executable, "-m", "piper", "-m", PIPER_MODEL, "--length-scale", str(PIPER_SPEED),
              "-f", raw, "--", text])
         run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-af", clean, "-ar", "44100",
              "-c:a", "libmp3lame", "-q:a", "2", line_path(i)])
         print(f"phrase {i} : {duration(line_path(i)):.2f} s  {text}")
-    os.remove(raw)
+    if os.path.exists(raw):
+        os.remove(raw)
 
 
 def cmd_durations():

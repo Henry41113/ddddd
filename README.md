@@ -136,3 +136,37 @@ python3 make_formats.py opinion_sims && python3 audio_opinion.py mix opinion_sim
 
 Légende proposée : « GTA 6 c'est Les Sims et personne n'ose le dire 💀 Bricolage, salle de sport, méditation…
 Dis-moi que j'ai tort 👇 #gta6 #lessims #gaming #jeuxvideo #gamingfr »
+
+## « Arrête de payer ChatGPT » : IA gratuites (`video/publication/ia_gratuite.mp4`, 38 s)
+
+Contre-pied « argent jeté », puis 4 IA gratuites (ChatGPT, Gemini, DeepSeek avec l'avertissement
+« données hébergées en Chine », Claude) et la chute « top 3 à moins d'1 point ».
+Sources à l'écran : TechRadar (correction OpenAI du 26/11), pages tarifs OpenAI / Google / Anthropic,
+politique de confidentialité DeepSeek, classement BenchLeader du 06/12/2026.
+
+# Série « ragebait → vraie info » du dimanche 6 décembre 2026
+
+Accroche choc ou opinion inverse dès la première seconde, puis retour aux faits sourcés.
+Ressorts de rétention ajoutés au moteur (options des fiches `HOT` dans `make_formats.py`) :
+barre de progression en haut (`progress`), cartes numérotées (`icon="num"`), pastille « la suite
+arrive » pendant les arguments (`teaser`), révélation gardée pour la fin, question finale qui
+renvoie à l'accroche (boucle).
+
+```bash
+for n in gta6_pc gta6_tue gta6_fini; do
+  python3 audio_opinion.py piper $n && python3 audio_opinion.py durations $n
+  python3 make_formats.py $n && python3 audio_opinion.py mix $n
+done
+# régénérer une seule phrase de voix : ONLY=3 python3 audio_opinion.py piper gta6_pc
+```
+
+| Vidéo | Accroche | Vraie info | Sources à l'écran |
+| --- | --- | --- | --- |
+| `gta6_pc.mp4` (33 s) | « GTA 6 sur PC ? T'as été piégé. » | Aucune version PC officielle ; faux téléchargements piégés (124 dépôts, 59 comptes, Defender neutralisé, Cobalt Strike) ; les plaintes de Take-Two évoquent une future sortie commerciale | Rockstar Support, Flare (04/12), PCMag (04/12) |
+| `gta6_tue.mp4` (35 s) | « Le jeu vidéo est mort. Merci GTA 6. » | Autres jeux PS5 −38 % de joueurs/jour, Call of Duty −56 %, Battlefield 6 −57 %, Cyberpunk −63 %, GTA 6 27,6 M/jour ; Fortnite record absolu samedi (19,4 M simultanés) | Sensor Tower (03/12), Epic Games, Fortnite.gg |
+| `gta6_fini.mp4` (27 s) | « Personne n'a terminé GTA 6. » | 3,5 % des joueurs PlayStation ont vu la fin (02/12) ; 44 % n'avaient pas fini le chapitre 1 (28/11) ; 36 h en 11 jours ; 80 h pour un patron de Rockstar North ; Luis Enrique dit l'avoir fini | Forbes, GGRecon/SynchPulse, Sensor Tower, Rob Nelson, RMC Sport |
+
+Légendes proposées (5 hashtags max) :
+- « Tu as téléchargé GTA 6 sur PC ? ⚠️ Lis ça avant de lancer quoi que ce soit… et reste jusqu'à la fin pour l'indice de Take-Two 👀 #gta6 #gta6pc #pcgaming #arnaque #gamingfr »
+- « Le jeu vidéo est mort… merci GTA 6 ? 💀 Les chiffres sont violents, mais un jeu a riposté samedi 👇 #gta6 #fortnite #callofduty #jeuxvideo #gamingfr »
+- « Personne n'a terminé GTA 6 (même pas toi) 😭 Et Luis Enrique dit l'avoir fini… Tu en es à quel chapitre ? 👇 #gta6 #psg #luisenrique #jeuxvideo #gamingfr »

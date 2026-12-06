@@ -884,6 +884,59 @@ HOT = {
                    caption="Claude 83,8 · Gemini 83,6 · GPT-6 82,9|Source : BenchLeader, 06/12/2026"),
         cta=("T'ES ABONNÉ", "À UNE IA ?", ("ABONNÉ", RED), ("100 % GRATUIT", GREEN)),
         default=[3.0, 5.5, 3.6, 4.4, 4.2, 4.2, 4.0, 3.4]),
+    "gta6_pc": dict(
+        audio_dir="gta6_pc", accent=RED, accent2=CYAN, icon="num", progress=True,
+        stamp=("ALERTE PC", RED, WHITE),
+        hook=[("GTA 6 SUR PC ?", 140, None), ("T'AS ÉTÉ", 160, None), ("PIÉGÉ.", 210, "hot")],
+        hook_caption="(et Take-Two vient de lâcher un *indice*)",
+        proof=("AUCUNE VERSION", "PC OFFICIELLE."),
+        proof_caption="GTA 6 : PS5 et Xbox Series uniquement|Source : Rockstar Support",
+        header=("LE « GTA 6 PC » ?", "UN PIÈGE."),
+        args=[("UN VIRUS CACHÉ", "dans les faux « GTA 6 PC » sur GitHub", "Source : Flare, 04/12/2026"),
+              ("124 FAUX PROJETS", "59 comptes derrière la même arnaque", "Source : Flare, 04/12/2026"),
+              ("TON ANTIVIRUS COUPÉ", "Windows Defender neutralisé en douce", "Source : Flare, 04/12/2026"),
+              ("TON PC PILOTÉ À DISTANCE", "outil d'accès à distance Cobalt Strike", "Source : Flare, 04/12/2026")],
+        teaser="L'INDICE DE TAKE-TWO ARRIVE ↓",
+        twist=dict(trophy=False, lines=[("MAIS TAKE-TWO", 100, None), ("A LÂCHÉ", 150, "hot"),
+                                        ("UN INDICE.", 150, "hot")],
+                   caption="« …avant la sortie commerciale de Take-Two »|Plaintes DMCA du 01/12 · Source : PCMag"),
+        cta=("TU L'ATTENDS", "SUR PC ?", ("J'ATTENDS", CYAN), ("SUR CONSOLE", RED)),
+        default=[3.0, 4.2, 3.2, 3.8, 2.8, 3.6, 6.0, 4.6]),
+    "gta6_tue": dict(
+        audio_dir="gta6_tue", accent=ORANGE, accent2=PINK, icon="num", progress=True,
+        stamp=("RIP ?", RED, WHITE),
+        hook=[("LE JEU VIDÉO", 140, None), ("EST MORT.", 170, None), ("MERCI GTA 6.", 150, "hot")],
+        hook_caption="(et j'ai les *chiffres*)",
+        proof=("EXAGÉRÉ ?", "REGARDE."),
+        proof_caption="Joueurs par jour, 11 jours avant / après GTA 6|Source : Sensor Tower, 03/12/2026",
+        header=("LES AUTRES JEUX PS5 :", "−38 %"),
+        args=[("CALL OF DUTY : −56 %", "de joueurs par jour sur PlayStation", "Source : Sensor Tower"),
+              ("BATTLEFIELD 6 : −57 %", "même chute sur PlayStation", "Source : Sensor Tower"),
+              ("CYBERPUNK 2077 : −63 %", "le plus gros plongeon", "Source : Sensor Tower"),
+              ("GTA 6 : 27,6 M PAR JOUR", "4 fois Fortnite sur PlayStation", "Source : Sensor Tower, 19-29/11")],
+        teaser="MAIS UN JEU A RIPOSTÉ ↓",
+        twist=dict(trophy=False, lines=[("SAUF QUE FORTNITE", 100, None), ("A RIPOSTÉ :", 140, "hot"),
+                                        ("19,4 MILLIONS", 130, "hot")],
+                   caption="de joueurs en même temps samedi : record absolu|Source : Epic Games, Fortnite.gg"),
+        cta=("ALORS, MORT", "OU PAS ?", ("TEAM GTA", ORANGE), ("TEAM FORTNITE", PURPLE)),
+        default=[3.0, 5.0, 3.0, 2.6, 2.6, 4.4, 5.4, 4.0]),
+    "gta6_fini": dict(
+        audio_dir="gta6_fini", accent=PURPLE, accent2=YELLOW, icon="num", progress=True,
+        stamp=("STATS CHOC", YELLOW, BLACK),
+        hook=[("PERSONNE", 190, None), ("N'A TERMINÉ", 150, None), ("GTA 6.", 230, "hot")],
+        hook_caption="(même pas *toi*)",
+        proof=("SEULEMENT", "3,5 %"),
+        proof_caption="des joueurs PlayStation ont vu la fin (au 02/12)|Source : Forbes, trophées PlayStation",
+        header=("ONT VU LA FIN :", "3,5 %"),
+        args=[("44 % : CHAPITRE 1 PAS FINI", "chiffre PlayStation du 28/11", "Source : GGRecon, SynchPulse"),
+              ("36 H EN 11 JOURS", "temps de jeu moyen par joueur sur PS5", "Source : Sensor Tower"),
+              ("80 H DE PARTIE", "histoire + bonus, pour un des patrons de Rockstar", "Source : Rob Nelson, Rockstar North")],
+        teaser="ET LE COACH DU PSG… ↓",
+        twist=dict(trophy=False, lines=[("LUIS ENRIQUE,", 110, None), ("LUI, DIT", 140, "hot"),
+                                        ("L'AVOIR FINI.", 140, "hot")],
+                   caption="« J'ai déjà fini ce jeu » · conférence du PSG, 03/12|Source : RMC Sport"),
+        cta=("ET TOI, T'ES", "À QUEL CHAPITRE ?", ("FINI", GREEN), ("PAS ENCORE", RED)),
+        default=[2.8, 4.4, 4.6, 3.4, 4.4, 5.2, 3.6]),
 }
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -919,8 +972,13 @@ def hot_card(name, i, dim):
         edge = col if not dim else tuple(int(c * 0.45) for c in col)
         d.rounded_rectangle([0, 0, w - 1, h - 1], radius=30, outline=edge + (255,), width=4)
         d.ellipse([22, 33, 106, 117], fill=col + (255,))
-        mark = check_mark if spec["icon"] == "check" else cross_mark
-        mark(d, 64, 75, 20, WHITE if col != GREEN else BLACK, width=11)
+        ink = BLACK if spec.get("dark_ink", col == GREEN) else WHITE
+        if spec["icon"] == "num":  # cartes numérotées : le spectateur voit où il en est
+            n_im = text_img(str(i + 1), 64, ink)
+            card.alpha_composite(n_im, (64 - n_im.width // 2, 75 - n_im.height // 2))
+        else:
+            mark = check_mark if spec["icon"] == "check" else cross_mark
+            mark(d, 64, 75, 20, ink, width=11)
         t_im = text_img(title, 50, WHITE)
         sc = min(1.0, (w - 150) / t_im.width)
         if sc < 1:
@@ -950,6 +1008,18 @@ def op_button(label, color, lit):
     return once(("opbtn", label, lit), make)
 
 
+def progress_bar(img, t, total, color, y=200):
+    """Fine barre en haut qui se remplit : le spectateur sent qu'il approche de la fin."""
+    w = SAFE_W
+    frac = max(0.0, min(1.0, t / max(total, 0.01)))
+    bar = Image.new("RGBA", (w, 12), (0, 0, 0, 0))
+    d = ImageDraw.Draw(bar)
+    d.rounded_rectangle([0, 0, w - 1, 11], radius=6, fill=(255, 255, 255, 55))
+    if frac > 0.01:
+        d.rounded_rectangle([0, 0, max(12, int(w * frac)) - 1, 11], radius=6, fill=color + (255,))
+    img.alpha_composite(bar, (SAFE_LEFT, y))
+
+
 def make_hot(name):
     spec = HOT[name]
     acc, acc2 = spec["accent"], spec["accent2"]
@@ -957,6 +1027,11 @@ def make_hot(name):
     palette = {None: (CYAN, PINK), "hot": (acc, acc2 if acc2 != acc else RED), "gold": (GOLD, RED)}
 
     def draw(img, t):
+        draw_scene(img, t)
+        if spec.get("progress"):
+            progress_bar(img, t, hot_starts(name)[1], acc)
+
+    def draw_scene(img, t):
         starts, total = hot_starts(name)
         k = max(i for i, s0 in enumerate(starts) if s0 <= t + 1e-9)
         lt = t - starts[k]
@@ -993,6 +1068,11 @@ def make_hot(name):
                 x = SAFE_CX + 160 * (1 - ease_out_cubic(phase(a_t, 0.05, 0.3)))
                 paste_c(img, hot_card(name, i, dim=i < n), x, 590 + i * gap,
                         ease_out_back(phase(a_t, 0.05, 0.3)) * 0.12 + 0.88, phase(a_t, 0.05, 0.12))
+            if spec.get("teaser"):
+                tz = once(("teaser", name), lambda: pill_img(spec["teaser"], 40, (18, 18, 24), acc2,
+                                                             weight="bold"))
+                paste_c(img, tz, SAFE_CX, 590 + (n_args - 1) * gap + 175,
+                        (1 + 0.035 * math.sin(t * 7)) * fit(tz), phase(st2, 0.5, 0.25))
             flash_overlay(img, acc, 0.22 * (1 - phase(lt, 0, 0.25)))
             return
         if k == 2 + n_args:  # chute
@@ -1036,6 +1116,9 @@ FORMATS.update({
     "opinion_goty": make_opinion,
     "opinion_sims": lambda: make_hot("opinion_sims"),
     "ia_gratuite": lambda: make_hot("ia_gratuite"),
+    "gta6_pc": lambda: make_hot("gta6_pc"),
+    "gta6_tue": lambda: make_hot("gta6_tue"),
+    "gta6_fini": lambda: make_hot("gta6_fini"),
     "vrai_faux": lambda: make_vrai_faux("vrai_faux"),
     "face_a_face": lambda: make_face_a_face("face_a_face"),
     # versions plus lentes, calées sur la voix off (voir voix_off.py)
