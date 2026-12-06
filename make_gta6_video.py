@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Vidéo TikTok verticale (20 s) : « 5 astuces GTA 6 que personne n'utilise ».
+"""Vidéo TikTok verticale (20 s) : « 5 secrets GTA 6 pour devenir riche ».
 
-Astuces peu reprises (système de Heat, glitch vue 1re personne post-patch 1.003).
+Angle argent + secret (les accroches qui surperforment sur TikTok GTA 6, d'après vidIQ).
+Astuces de niche recoupées par 2+ sources (coffres cachés, énigme, double livraison).
 Visuel : ville néon de nuit en parallaxe, gyrophares rouge/bleu, sous-titres
 mot par mot façon CapCut, transitions glitch + zoom punch, HUD 5 étoiles qui
 s'éteignent au fil du compte à rebours. Tout est dessiné ici : aucun logo ni
@@ -32,18 +33,18 @@ SAFE_LEFT, SAFE_RIGHT = 70, W - 160
 SAFE_CX = (SAFE_LEFT + SAFE_RIGHT) // 2
 SAFE_W = SAFE_RIGHT - SAFE_LEFT
 
-# (numéro, icône, titre, sous-titre ; *mot* = mot surligné ; | = retour à la ligne)
+# (numéro, icône, titre, sous-titre ; *mot* = surligné ; _ = espace dans un surlignage ; | = ligne)
 TIPS = [
-    (5, "shirt", "TENUE DE SECOURS",
-     "Range une *2e* *tenue* dans|ta voiture : l'icône|« tenue » de la Heat saute."),
-    (4, "cam", "CAMÉRAS : AVANT",
-     "Casse-les *AVANT* le coup :|la vidéo locale disparaît.|La vidéo *cloud*, jamais."),
-    (3, "duo", "SÉPARE LE DUO",
-     "Jason et Lucia *séparés*|= l'icône « duo »|s'efface direct."),
-    (2, "badge", "CALME LE FLIC",
-     "1 étoile ? Vise le flic|en mode Focus : l'option|*pacifique* efface l'étoile."),
-    (1, "eye", "VUE FPS CACHÉE",
-     "2 voitures perso + garage|+ téléphone = *1re* *personne*.|Marche après le patch 1.003."),
+    (5, "talk", "MENACE LE CAISSIER",
+     "Vise le caissier et insiste :|l'option *code_du_coffre*|finit par apparaître."),
+    (4, "mail", "COFFRE CACHÉ : 44017",
+     "Caravane de *Cottonmouth_Lake* :|le code est sur les cartes|postales. Cash + carte rare."),
+    (3, "crab", "L'ÉNIGME DES CRABES",
+     "Labo de Pelican Valley :|PC = *CLEAVES*, coffre = *0072*|(le double du test réussi)."),
+    (2, "safe", "BOWLING : 0300",
+     "Kingpin Bowling : tape *0300*|direct, pas besoin|de chercher l'indice."),
+    (1, "cars", "2 VOITURES, 1 TRAJET",
+     "Liste de Randy : ton partenaire|conduit la 2e voiture et te *suit*|= *2_paiements* d'un coup."),
 ]
 
 TOTAL = INTRO + TIP * len(TIPS) + OUTRO
@@ -176,10 +177,14 @@ def background(t):
     img = ImageChops.add(img, S["blue"][int(8 * max(0, -s))])
     img = img.convert("RGBA")
     d = ImageDraw.Draw(img, "RGBA")
-    for x, y, r, sp, c in PARTICLES:  # particules néon
+    for n, (x, y, r, sp, c) in enumerate(PARTICLES):  # particules néon + billets « $ »
         yy = (y - t * sp) % H
         xx = x + 20 * math.sin(t + y)
-        d.ellipse([xx - r, yy - r, xx + r, yy + r], fill=c + (110,))
+        if n % 4 == 0:
+            g = text_img("$", int(26 + r * 9), (90, 255, 140), 0)
+            paste_c(img, g, xx, H - yy, 1.0, 0.55, angle=20 * math.sin(t * 2 + n))
+        else:
+            d.ellipse([xx - r, yy - r, xx + r, yy + r], fill=c + (110,))
     img.alpha_composite(S["veil"])  # voile doux pour la lisibilité
     return img
 
@@ -251,6 +256,7 @@ def caption(img, spec, size, cy, t0, t, line_h=None, stagger=0.045, alpha=1.0):
             hl = bool(m)
             if m:
                 w = m.group(1) + m.group(2)
+            w = w.replace("_", " ")  # « _ » = espace insécable (groupe surligné)
             items.append((w, hl, f.getlength(w) + (34 if hl else 0)))
         total = sum(i[2] for i in items) + space * (len(items) - 1)
         fit = min(1.0, SAFE_W / total)
@@ -317,6 +323,39 @@ def medallion(kind, color):
             star.append((c + rr * math.cos(a), c + 6 + rr * math.sin(a)))
         d.polygon(star, outline=col, width=lw)
         d.line([c - 22, c + 6, c - 4, c + 26, c + 28, c - 14], fill=YELLOW, width=12)
+    elif kind == "talk":
+        d.rounded_rectangle([c - 80, c - 70, c + 80, c + 30], radius=30, outline=col, width=lw)
+        d.polygon([(c - 40, c + 26), (c - 60, c + 75), (c - 5, c + 28)], fill=col)
+        f = font(80)
+        d.text((c, c - 22), "?", font=f, fill=YELLOW, anchor="mm")
+    elif kind == "mail":
+        d.rectangle([c - 85, c - 55, c + 85, c + 55], outline=col, width=lw)
+        d.line([c - 85, c - 55, c, c + 10, c + 85, c - 55], fill=col, width=lw)
+        d.rectangle([c + 40, c - 45, c + 72, c - 15], fill=YELLOW)
+    elif kind == "crab":
+        d.ellipse([c - 55, c - 25, c + 55, c + 45], outline=col, width=lw)
+        for sx in (-1, 1):
+            d.arc([c + sx * 70 - 30, c - 85, c + sx * 70 + 30, c - 25], 0, 360, fill=YELLOW, width=9)
+            d.line([c + sx * 45, c - 10, c + sx * 70, c - 30], fill=col, width=9)
+            for k in range(3):
+                d.line([c + sx * 50, c + 10 + k * 14, c + sx * 90, c + 30 + k * 18], fill=col, width=7)
+        d.ellipse([c - 22, c - 45, c - 8, c - 31], fill=WHITE)
+        d.ellipse([c + 8, c - 45, c + 22, c - 31], fill=WHITE)
+    elif kind == "safe":
+        d.rounded_rectangle([c - 80, c - 75, c + 80, c + 75], radius=14, outline=col, width=lw)
+        d.ellipse([c - 40, c - 40, c + 40, c + 40], outline=YELLOW, width=9)
+        for a in range(0, 360, 45):
+            r1 = math.radians(a)
+            d.line([c + 24 * math.cos(r1), c + 24 * math.sin(r1), c + 34 * math.cos(r1),
+                    c + 34 * math.sin(r1)], fill=YELLOW, width=5)
+        d.line([c + 55, c - 20, c + 55, c + 20], fill=col, width=9)
+    elif kind == "cars":
+        for dy, cc in ((-38, col), (38, YELLOW)):
+            d.rounded_rectangle([c - 85, c + dy - 14, c + 85, c + dy + 16], radius=10, outline=cc, width=8)
+            d.polygon([(c - 45, c + dy - 14), (c - 25, c + dy - 36), (c + 30, c + dy - 36),
+                       (c + 50, c + dy - 14)], outline=cc, width=7)
+            d.ellipse([c - 60, c + dy + 6, c - 36, c + dy + 30], fill=cc)
+            d.ellipse([c + 36, c + dy + 6, c + 60, c + dy + 30], fill=cc)
     elif kind == "eye":
         d.arc([c - 85, c - 55, c + 85, c + 55], 200, 340, fill=col, width=lw)
         d.arc([c - 85, c - 55, c + 85, c + 55], 20, 160, fill=col, width=lw)
@@ -366,9 +405,9 @@ def progress(img, t, color):
 # ================================================================ scènes
 def scene_intro(img, t):
     hud_stars(img, 5 if int(t * 8) % 2 == 0 else 0)
-    caption(img, "SI TU JOUES À GTA 6...", 54, 470, 0.0, t, stagger=0.04)
-    chroma_title("5 ASTUCES", 190, 720, img, 0.15, t, offset=12)
-    caption(img, "que *PERSONNE*|n'utilise", 104, 1000, 0.5, t, stagger=0.08)
+    caption(img, "PERSONNE NE PARLE DE ÇA...", 54, 470, 0.0, t, stagger=0.04)
+    chroma_title("5 SECRETS GTA 6", 150, 720, img, 0.15, t, offset=12)
+    caption(img, "pour devenir|*RICHE_$$$*", 104, 1000, 0.5, t, stagger=0.08)
 
 
 def scene_tip(img, i, t):
