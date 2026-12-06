@@ -2,6 +2,7 @@
 """Audio de la vidéo « Opinion impopulaire » : bruitages synthétisés + voix off optionnelle.
 
 Étapes :
+  python3 audio_opinion.py piper       # voix gratuite locale (Piper, voix « siwis ») -> audio/opinion/line_*.mp3
   python3 audio_opinion.py durations   # si audio/opinion/line_0..7.mp3 existent : cale les scènes sur la voix
   python3 make_formats.py opinion_goty  # rend la vidéo avec ces durées
   python3 audio_opinion.py mix          # bruitages (+ voix) + couverture -> video/publication/opinion_goty.mp4
@@ -22,6 +23,20 @@ N_LINES = 8
 PAD = 0.35          # respiration après chaque phrase
 MIN_SCENE = 1.4     # durée minimale d'une scène (lecture)
 HERO_T = 2.3        # image de couverture (accroche entièrement affichée)
+
+# Texte de la voix off : une phrase par scène, tutoiement comme à l'écran, « en ligne » plutôt que « online ».
+LINES = [  # orthographe phonétique pour la synthèse vocale (le texte à l'écran reste normal)
+    "Opinion impopulaire : Jé Té A six ne mérite pas d'être jeu de l'année.",
+    "Je vais te le prouver.",
+    "Un : trente images par seconde. Même sur Pé Èsse 5 Pro. En 2026.",
+    "Deux : impossible de rejouer une mission. Jé Té A cinq le faisait dès 2013.",
+    "Trois. Pas de version PC, pas de mode en ligne.",
+    "Et Rockstar l'avoue : pas eu le temps de faire les fléchettes. Après treize années d'attente.",
+    "Mon jeu de l'année, c'est Rézidènte Ivil Réquiem.",
+    "Prouve-moi que j'ai tort en commentaire.",
+]
+PIPER_MODEL = os.path.join(ADIR, "piper", "fr_FR-siwis-medium.onnx")  # rhasspy/piper-voices (Hugging Face)
+PIPER_SPEED = 0.9   # length_scale < 1 = débit plus rapide, plus « TikTok »
 
 SFX = {  # nom -> expression aevalsrc (mono, 44,1 kHz) et durée
     "whoosh": None,  # bruit rose filtré, construit à part
@@ -70,6 +85,25 @@ def scene_starts():
     return starts, total
 
 
+def cmd_piper():
+    """Synthétise chaque phrase avec Piper, puis nettoie : silences retirés, voix compressée et éclaircie."""
+    if not os.path.exists(PIPER_MODEL):
+        sys.exit("Modèle Piper manquant : télécharger fr_FR-siwis-medium.onnx (+ .json) dans audio/opinion/piper/")
+    os.makedirs(ADIR, exist_ok=True)
+    raw = os.path.join(ADIR, "piper_raw.wav")
+    clean = ("silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
+             "silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
+             "highpass=f=90,equalizer=f=3200:t=q:w=1.2:g=3,"
+             "acompressor=threshold=-20dB:ratio=3:attack=5:release=80:makeup=2")
+    for i, text in enumerate(LINES):
+        run([sys.executable, "-m", "piper", "-m", PIPER_MODEL, "--length-scale", str(PIPER_SPEED),
+             "-f", raw, "--", text])
+        run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-af", clean, "-ar", "44100",
+             "-c:a", "libmp3lame", "-q:a", "2", line_path(i)])
+        print(f"phrase {i} : {duration(line_path(i)):.2f} s  {text}")
+    os.remove(raw)
+
+
 def cmd_durations():
     if not have_voice():
         sys.exit("Fichiers de voix manquants : audio/opinion/line_0.mp3 à line_7.mp3")
@@ -99,7 +133,8 @@ def cmd_mix():
     for name, t0 in events:
         inputs += ["-i", os.path.join(ADIR, f"sfx_{name}.wav")]
         ms = int(t0 * 1000)
-        filters.append(f"[{k}:a]volume={GAIN_DB[name]}dB,adelay={ms}|{ms}[s{k}]")
+        gain = GAIN_DB[name] - (5 if have_voice() else 0)  # bruitages plus discrets sous la voix
+        filters.append(f"[{k}:a]volume={gain}dB,adelay={ms}|{ms}[s{k}]")
         labels.append(f"[s{k}]")
         k += 1
     voice = have_voice()
@@ -126,4 +161,4 @@ def cmd_mix():
 
 
 if __name__ == "__main__":
-    {"durations": cmd_durations, "mix": cmd_mix}[sys.argv[1] if len(sys.argv) > 1 else "mix"]()
+    {"piper": cmd_piper, "durations": cmd_durations, "mix": cmd_mix}[sys.argv[1] if len(sys.argv) > 1 else "mix"]()

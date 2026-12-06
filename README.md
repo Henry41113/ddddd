@@ -97,3 +97,27 @@ Les versions muettes restent dans `video/` et `video/formats/`.
 ```bash
 python3 voix_off.py   # remixe les 11 vidéos à partir des MP3 de audio/voix/
 ```
+
+# Vidéo « Opinion impopulaire : GTA 6 ne mérite pas d'être jeu de l'année »
+
+Format « hot take » à contre-courant, pour faire réagir. Chaque argument est vrai et sourcé
+(Numerama, Digital Foundry, GamesRadar+, IGN, VGC). Pas d'attaque contre une personne,
+pas de polémique politique, pour éviter signalements et sanctions.
+Vidéo finale : `video/publication/opinion_goty.mp4` (28 s, voix + bruitages, couverture en première image).
+
+```bash
+python3 audio_opinion.py piper        # voix gratuite locale (Piper) -> audio/opinion/line_*.mp3
+python3 audio_opinion.py durations    # cale les scènes sur la durée réelle de la voix
+python3 make_formats.py opinion_goty  # rend la vidéo
+python3 audio_opinion.py mix          # voix + bruitages synthétisés + couverture
+```
+
+- **Voix :** Piper, modèle `fr_FR-siwis-medium` (rhasspy/piper-voices, jeu de données SIWIS, licence CC BY 4.0).
+  Le modèle (63 Mo) n'est pas versionné : le télécharger dans `audio/opinion/piper/` (voir `.gitignore`).
+  Le texte de la voix (`LINES` dans `audio_opinion.py`) utilise une orthographe phonétique
+  (« Jé Té A six », « Pé Èsse 5 », « Rézidènte Ivil ») ; le texte à l'écran reste normal.
+  La prononciation a été contrôlée par reconnaissance vocale (Whisper « small », en local).
+- **Bruitages :** générés par ffmpeg (whoosh, explosion grave, impacts, « pop ») : aucun son externe, aucun souci de droits.
+- **Légende proposée :** « Opinion impopulaire : GTA 6 ne mérite pas d'être jeu de l'année 🏆❌ 30 fps, aucune mission
+  rejouable, ni PC ni online… Change mon avis en commentaire 👇 Sources : Numerama, GamesRadar+, IGN, VGC.
+  #gta6 #gameawards #opinionimpopulaire #jeuxvideo #gamingfr »

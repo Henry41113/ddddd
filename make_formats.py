@@ -912,8 +912,8 @@ def op_draw(img, t):
         flash_overlay(img, RED, 0.35 * (1 - phase(lt, 0, 0.3)))
         return
     if k == 1:  # « je vous le prouve »
-        chroma_title("JE VOUS", 150, 700, img, 0.0, lt)
-        chroma_title("LE PROUVE.", 150, 860, img, 0.12, lt, colors=(ORANGE, RED))
+        chroma_title("JE VAIS TE", 140, 700, img, 0.0, lt)
+        chroma_title("LE PROUVER.", 140, 860, img, 0.12, lt, colors=(ORANGE, RED))
         return
     if k <= 5:  # arguments qui s'empilent
         chroma_title("GTA 6 JEU DE L'ANNÉE ?", 84, 285, img, 0.0, t - starts[2], colors=(CYAN, RED))
