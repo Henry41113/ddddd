@@ -12,7 +12,7 @@ titre, étiquette « RALENTI », appel au commentaire à la fin.
 Sortie 4K (2160x3840) agrandie en lanczos + accentuation, et une copie 1080x1920 pour l'envoi.
 Attention : l'agrandissement 4K rend l'image plus nette, il n'invente pas de détails absents de la capture.
 
-    python3 make_montage.py <capture_1.mp4> <capture_2.mp4>
+    python3 make_montage.py <capture_1.mp4> <capture_2.mp4> [vitesse unique, ex. 1.2]
 """
 import os
 import subprocess
@@ -42,10 +42,18 @@ SEGMENTS = [
 ]
 
 
-def build(inputs):
+def uniform(speed):
+    """Même montage sans ralenti ni accélération locale : toute la vidéo à la même vitesse."""
+    return [(0, 12.60, 14.60, speed, True),   # accroche : entre la voiture argentée et la rouge
+            (1, 0.00, 8.00, speed, True),     # autoroute, coupé avant la chute
+            (0, 0.00, 12.60, speed, True),    # virage, roue arrière, pont
+            (0, 14.60, 26.60, speed, True)]   # slalom et final, coupé avant l'arrêt
+
+
+def build(inputs, segments=SEGMENTS):
     seg_v, seg_a, t, cuts, slows = [], [], 0.0, [], []
     filters = []
-    for i, (src, a, b, speed, cut) in enumerate(SEGMENTS):
+    for i, (src, a, b, speed, cut) in enumerate(segments):
         dur = (b - a) / speed
         if cut and i:
             cuts.append(t)
@@ -62,7 +70,7 @@ def build(inputs):
         seg_v.append(f"[v{i}][a{i}]")
         t += dur
     total = t
-    filters.append("".join(seg_v) + f"concat=n={len(SEGMENTS)}:v=1:a=1[cv][ca]")
+    filters.append("".join(seg_v) + f"concat=n={len(segments)}:v=1:a=1[cv][ca]")
 
     # composition verticale + étalonnage + agrandissement 4K
     filters.append("[cv]split=2[fg0][bg0]")
@@ -113,10 +121,12 @@ def main():
     inputs = sys.argv[1:3]
     if len(inputs) != 2:
         sys.exit(__doc__)
-    filters, sfx, total, cuts, slows = build(inputs)
+    speed = float(sys.argv[3]) if len(sys.argv) > 3 else None  # ex. 1.2 : vitesse unique, sans ralenti
+    filters, sfx, total, cuts, slows = build(inputs, uniform(speed) if speed else SEGMENTS)
     os.makedirs(OUT_DIR, exist_ok=True)
-    out4k = os.path.join(OUT_DIR, "moto_skills_4k.mp4")
-    out1080 = os.path.join(OUT_DIR, "moto_skills.mp4")
+    tag = f"_x{speed:g}" if speed else ""
+    out4k = os.path.join(OUT_DIR, f"moto_skills{tag}_4k.mp4")
+    out1080 = os.path.join(OUT_DIR, f"moto_skills{tag}.mp4")
     cmd = ["ffmpeg", "-nostdin", "-y", "-loglevel", "error"]
     for f in inputs:
         cmd += ["-i", f]
