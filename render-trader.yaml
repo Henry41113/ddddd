@@ -1,0 +1,25 @@
+# Déploiement Render du bot (plan Starter : service toujours actif, indispensable au scalping).
+# Render > New > Blueprint > choisir ce fichier (Blueprint Path : render-trader.yaml).
+services:
+  - type: web
+    name: scalper
+    runtime: docker
+    dockerfilePath: ./Dockerfile.trader
+    plan: starter
+    region: frankfurt
+    healthCheckPath: /api/health
+    disk:
+      name: scalper-data
+      mountPath: /srv/data
+      sizeGB: 1
+    envVars:
+      - key: DASH_TOKEN
+        generateValue: true      # jeton d'accès du dashboard (Render > scalper > Environment)
+      - key: TRADER_MODE
+        value: paper             # passer à okx_demo une fois les clés OKX démo ajoutées
+      - key: OKX_API_KEY
+        sync: false
+      - key: OKX_API_SECRET
+        sync: false
+      - key: OKX_API_PASSPHRASE
+        sync: false

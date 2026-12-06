@@ -1,0 +1,12 @@
+# Scalper — bot de trading démo + dashboard iPhone
+FROM python:3.12-slim
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 TRADER_DATA_DIR=/srv/data
+WORKDIR /srv
+COPY requirements-trader.txt .
+RUN pip install -r requirements-trader.txt
+COPY trader ./trader
+RUN useradd --create-home --uid 1000 bot && mkdir -p /srv/data && chown bot:bot /srv/data
+USER bot
+EXPOSE 8000
+HEALTHCHECK --interval=60s --timeout=5s CMD python -c "import os,urllib.request;urllib.request.urlopen('http://127.0.0.1:%s/api/health' % (os.getenv('PORT') or 8000))" || exit 1
+CMD ["python", "-m", "trader"]

@@ -1,0 +1,15 @@
+name: trader-tests
+on:
+  push:
+    paths: ["trader/**", "requirements-trader.txt", ".github/workflows/trader.yml"]
+  pull_request:
+    paths: ["trader/**", "requirements-trader.txt"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements-trader.txt pytest
+      - run: python -m pytest -q trader/tests

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scalper">
+<meta name="theme-color" content="#0b0f14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Scalper</title>
+<style>
+:root{--bg:#0b0f14;--card:#141b24;--line:#223041;--tx:#e6edf5;--mut:#8a9bb0;--up:#22c55e;--dn:#ef4444;--warn:#f59e0b;--ac:#38bdf8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px -apple-system,system-ui,sans-serif;
+ padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 30px)}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+h1{font-size:17px;margin:0;letter-spacing:.5px}
+.pill{padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:#1e293b}
+.st-run{background:#064e3b;color:#6ee7b7}.st-pause,.st-news,.st-halt{background:#78350f;color:#fcd34d}.st-kill{background:#7f1d1d;color:#fca5a5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.big{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
+.row{display:flex;justify-content:space-between;gap:8px}
+.mut{color:var(--mut);font-size:12px}.up{color:var(--up)}.dn{color:var(--dn)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.grid div{background:#0f151d;border-radius:10px;padding:8px;text-align:center}
+.grid b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
+h2{font-size:13px;color:var(--mut);margin:0 0 8px;text-transform:uppercase;letter-spacing:.08em}
+.pos{border-top:1px solid var(--line);padding:8px 0}.pos:first-of-type{border-top:0}
+.tag{font-size:11px;padding:1px 7px;border-radius:6px;font-weight:700}.long{background:#064e3b;color:#6ee7b7}.short{background:#7f1d1d;color:#fca5a5}
+svg{width:100%;height:110px;display:block}
+.news li{margin:0 0 6px;list-style:none;font-size:13px}ul{padding:0;margin:0}
+button{font:600 15px inherit;border:0;border-radius:12px;padding:12px;width:100%;color:#fff}
+.b1{background:#334155}.b2{background:#b91c1c}.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.empty{color:var(--mut);font-size:13px;padding:6px 0}
+#login{display:none;text-align:center;margin-top:30vh}
+input{width:80%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:16px}
+</style>
+</head>
+<body>
+<div id="login"><h1>Scalper</h1><p class="mut">Entre ton jeton d'accès</p>
+<input id="tok" type="password" autocomplete="off" placeholder="DASH_TOKEN"><p><button class="b1" style="width:80%" onclick="saveTok()">Entrer</button></p></div>
+<main id="app" style="display:none">
+<header><h1>⚡ SCALPER <span class="mut" id="mode"></span></h1><span class="pill" id="status">…</span></header>
+<div class="card"><div class="mut">Capital (démo)</div><div class="big" id="eq">—</div>
+<div class="row"><span id="day" class="mut"></span><span id="upnl" class="mut"></span></div>
+<svg id="chart" viewBox="0 0 300 110" preserveAspectRatio="none"></svg>
+<div class="grid"><div><span class="mut">Trades</span><b id="n">0</b></div><div><span class="mut">Win rate</span><b id="wr">—</b></div>
+<div><span class="mut">Profit factor</span><b id="pf">—</b></div><div><span class="mut">PnL total</span><b id="tp">—</b></div>
+<div><span class="mut">Max DD</span><b id="dd">—</b></div><div><span class="mut">Pertes consec.</span><b id="cl">0</b></div></div></div>
+<div class="card"><h2>Positions ouvertes</h2><div id="open"></div></div>
+<div class="card"><h2>Actualités · sentiment <span id="sent"></span></h2><ul class="news" id="news"></ul></div>
+<div class="card"><h2>Derniers trades</h2><div id="trades"></div></div>
+<div class="card"><h2>Signaux</h2><div id="sigs" class="mut"></div></div>
+<div class="btns"><button class="b1" id="bp" onclick="act('pause')">Pause</button><button class="b2" onclick="if(confirm('Fermer toutes les positions et arrêter ?'))act('kill')">KILL</button></div>
+<p class="mut" style="text-align:center"><span id="live">●</span> <span id="upd"></span> <a href="#" onclick="act('resume');return false" style="color:var(--ac)">reprendre</a></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let TOK=localStorage.getItem('tok')||new URLSearchParams(location.search).get('token')||'';
+const f=(x,d=2)=>x==null?'—':Number(x).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const cls=x=>x>0?'up':x<0?'dn':'';
+const sg=x=>(x>0?'+':'')+f(x);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function saveTok(){TOK=$('tok').value.trim();localStorage.setItem('tok',TOK);start()}
+const H=()=>({'x-token':TOK});
+async function api(p,o={}){const r=await fetch(p,{...o,headers:H()});if(r.status==401){localStorage.removeItem('tok');showLogin();throw 0}return r.json()}
+function showLogin(){$('login').style.display='block';$('app').style.display='none'}
+async function act(a){await api('/api/'+a,{method:'POST'});load()}
+function chart(rows,start){const s=$('chart');if(rows.length<2){s.innerHTML='';return}
+ const v=rows.map(r=>r.equity),mn=Math.min(...v,start),mx=Math.max(...v,start),rg=(mx-mn)||1;
+ const pts=v.map((y,i)=>`${i/(v.length-1)*300},${105-(y-mn)/rg*100}`).join(' ');
+ const col=v[v.length-1]>=start?'#22c55e':'#ef4444',by=105-(start-mn)/rg*100;
+ s.innerHTML=`<line x1="0" x2="300" y1="${by}" y2="${by}" stroke="#334155" stroke-dasharray="3"/><polyline fill="none" stroke="${col}" stroke-width="1.8" vector-effect="non-scaling-stroke" points="${pts}"/>`}
+function render(d){
+ $('login').style.display='none';$('app').style.display='block';
+ $('mode').textContent=d.mode;const st=$('status');st.textContent={run:'ACTIF',pause:'PAUSE',kill:'KILL',halt:'ARRÊT RISQUE',news:'PAUSE NEWS'}[d.status]||d.status;st.className='pill st-'+d.status;
+ st.title=d.halted||'';$('bp').textContent=d.status=='pause'?'Reprendre':'Pause';
+ $('eq').textContent=f(d.equity)+' $';$('day').innerHTML=`Jour <b class="${cls(d.day_pnl)}">${sg(d.day_pnl)} $</b>`;
+ $('upnl').innerHTML=`Latent <b class="${cls(d.unrealized)}">${sg(d.unrealized)} $</b>`;
+ const s=d.stats;$('n').textContent=s.trades;$('wr').textContent=s.trades?f(s.win_rate*100,0)+'%':'—';
+ $('pf').textContent=s.trades?f(s.profit_factor):'—';$('tp').innerHTML=`<span class="${cls(s.total_pnl)}">${sg(s.total_pnl)}</span>`;
+ $('dd').textContent=f(s.max_drawdown*100,1)+'%';$('cl').textContent=d.consec_losses;
+ $('open').innerHTML=d.open.length?d.open.map(t=>`<div class="pos"><div class="row"><b>${esc(t.symbol.split('/')[0])} <span class="tag ${t.side}">${t.side=='long'?'LONG':'SHORT'}</span></b><b class="${cls(t.upnl)}">${sg(t.upnl)} $</b></div>
+ <div class="mut">entrée ${f(t.entry,4)} · prix ${f(t.price,4)}<br>SL ${f(t.sl,4)} · TP ${f(t.tp,4)}${t.be?' · break-even':''}</div></div>`).join(''):'<div class="empty">Aucune position — le bot attend un setup.</div>';
+ const n=d.news;$('sent').innerHTML=`<span class="${cls(n.score)}">${sg(n.score)}</span>${n.fng!=null?` · F&G ${n.fng}`:''}`;
+ $('news').innerHTML=(n.pause_until?`<li class="dn">⏸ Pause news : ${esc(n.pause_reason)}</li>`:'')+n.items.slice(0,6).map(i=>`<li>${esc(i.title)}</li>`).join('')||'<li class="empty">Pas de news.</li>';
+ $('upd').textContent='maj '+new Date(d.ts*1000).toLocaleTimeString('fr-FR')+(d.last_error?' · ⚠ '+d.last_error.slice(0,40):'');
+}
+async function load(){try{
+ const [tr,eq,sg2]=await Promise.all([api('/api/trades?limit=15'),api('/api/equity'),api('/api/signals')]);
+ $('trades').innerHTML=tr.length?tr.map(t=>`<div class="pos"><div class="row"><span><b>${esc(t.symbol.split('/')[0])}</b> <span class="tag ${t.side}">${t.side}</span> <span class="mut">${esc(t.exit_reason||'')}</span></span><b class="${cls(t.pnl)}">${sg(t.pnl)} $</b></div>
+ <div class="mut">${new Date(t.close_ts*1000).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${f(t.entry,4)} → ${f(t.exit,4)}</div></div>`).join(''):'<div class="empty">Aucun trade clôturé.</div>';
+ $('sigs').innerHTML=sg2.slice(0,8).map(x=>`${new Date(x.ts*1000).toLocaleTimeString('fr-FR')} ${x.taken?'✅':'⛔'} ${esc(x.symbol.split('/')[0])} ${x.side} — ${esc(x.note)}`).join('<br>')||'Aucun signal.';
+ chart(eq,(window._d||{}).start_equity||0)}catch(e){}}
+function stream(){const es=new EventSource('/api/stream?token='+encodeURIComponent(TOK));
+ es.onmessage=m=>{window._d=JSON.parse(m.data);render(window._d);$('live').style.color='#22c55e'};
+ es.onerror=()=>{$('live').style.color='#ef4444'};}
+async function start(){try{const d=await api('/api/state');window._d=d;render(d);load();stream();setInterval(load,15000)}catch(e){}}
+start();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
