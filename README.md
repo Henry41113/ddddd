@@ -41,7 +41,36 @@ npm run demo        # interface avec des données simulées → http://localhost
 
 > Le NPSSO équivaut à un mot de passe : il reste sur ta machine (`.env` et `data/` sont ignorés par git). Il expire au bout d'environ 2 mois : il suffit alors d'en coller un nouveau.
 
-## Sur ton iPhone
+## Sans ordinateur : tout depuis l'iPhone
+
+Le serveur tourne gratuitement chez **Render.com**, et ton iPhone l'ouvre comme une app. Compte environ 10 minutes, tout se fait dans Safari.
+
+**1. Récupère ton jeton NPSSO (Safari, sur l'iPhone)**
+1. Ouvre <https://www.playstation.com>, puis connecte-toi avec ton compte PSN.
+2. Dans le même Safari, ouvre <https://ca.account.sony.com/api/v1/ssocookie>.
+3. La page affiche `{"npsso":"…"}`. Copie les 64 caractères entre guillemets. C'est l'équivalent d'un mot de passe : ne le donne à personne.
+
+**2. Déploie le serveur**
+1. Crée un compte gratuit sur <https://render.com> (« Sign in with GitHub » est le plus simple).
+2. Ouvre ce lien : [Déployer sur Render](https://render.com/deploy?repo=https://github.com/Henry41113/ddddd/tree/claude/gta-six-ps5-stats-interface-uviixu).
+3. Colle ton NPSSO dans le champ `PSN_NPSSO`, puis touche **Deploy Blueprint** / **Apply**.
+   - Si le lien ne marche pas : **New → Web Service**, choisis le dépôt `Henry41113/ddddd` et la branche `claude/gta-six-ps5-stats-interface-uviixu`. Build : `npm ci --omit=dev`. Start : `npm start`. Offre **Free**. Dans **Environment**, ajoute `PSN_NPSSO` (ton jeton) et `ACCESS_KEY` (un mot de passe de ton choix).
+4. Attends que le service passe à **Live**, en 2 à 3 minutes.
+
+**3. Ouvre-le sur l'iPhone**
+1. Dans Render, onglet **Logs** : une ligne `Sur ton iPhone, ouvre : https://….onrender.com/?key=…` apparaît. Touche ce lien. Sinon, construis-le toi-même : l'adresse du service suivie de `/?key=`, puis la valeur de `ACCESS_KEY` (onglet **Environment**).
+2. Safari : **Partager → Sur l'écran d'accueil**.
+
+C'est fini. Le serveur interroge le PSN en continu : présence, sessions, temps de jeu, trophées et compteurs, captures. Tu complètes le menu Stats à la main depuis l'iPhone.
+
+**Bon à savoir**
+- **HUD en direct :** l'argent, les étoiles et la santé lus à l'écran exigent un ordinateur (agent vision). Ces cartes restent vides sans lui.
+- **Mise en veille :** l'offre gratuite de Render endort le serveur après 15 minutes sans visite. Le serveur se visite lui-même toutes les 10 minutes pour rester éveillé (750 h gratuites par mois, assez pour tourner en continu). S'il dort quand même, la première ouverture prend environ 30 secondes. Tu peux aussi créer un ping gratuit toutes les 10 minutes vers `https://….onrender.com/api/health` sur <https://cron-job.org>.
+- **Historique :** l'offre gratuite n'a pas de disque permanent. Après un redéploiement ou un redémarrage, l'historique des sessions repart de zéro. Le temps de jeu, les trophées et la présence reviennent du PSN en une minute.
+- **Jeton expiré :** le NPSSO expire au bout d'environ 2 mois. Le tableau de bord affiche alors une erreur de connexion PSN. Refais l'étape 1, puis remplace `PSN_NPSSO` dans **Environment** : Render redémarre tout seul.
+- **Confiance :** ton NPSSO est stocké chez Render, en variable d'environnement privée. Il n'est jamais dans le dépôt GitHub, qui est **public**.
+
+## Sur ton iPhone (avec un ordinateur à la maison)
 
 <img src="docs/iphone.png" alt="Le tableau de bord sur iPhone" width="240" align="right">
 

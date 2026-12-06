@@ -51,8 +51,8 @@ export function hasAccess(req, url, accessKey) {
   return safeEqual(presentedKey(req, url).key, accessKey);
 }
 
-export function keyCookie(accessKey) {
-  return `${KEY_COOKIE}=${encodeURIComponent(accessKey)}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly`;
+export function keyCookie(accessKey, secure = false) {
+  return `${KEY_COOKIE}=${encodeURIComponent(accessKey)}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly${secure ? '; Secure' : ''}`;
 }
 
 /** Adresses IPv4 privées de ce PC (celles que l'iPhone peut joindre sur le même Wi-Fi). */

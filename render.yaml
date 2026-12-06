@@ -1,0 +1,22 @@
+# Déploiement sur Render.com, entièrement depuis un iPhone (voir README, « Sans ordinateur »).
+services:
+  - type: web
+    name: gta6-stats
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: claude/gta-six-ps5-stats-interface-uviixu
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: PSN_NPSSO
+        sync: false          # demandé au déploiement : colle ton jeton NPSSO
+      - key: ACCESS_KEY
+        generateValue: true  # clé d'accès, visible dans l'onglet Environment
+      - key: PSN_LANG
+        value: fr-FR
+      - key: HOST
+        value: 0.0.0.0
+      - key: NODE_VERSION
+        value: "22"

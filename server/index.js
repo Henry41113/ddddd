@@ -112,7 +112,7 @@ const server = http.createServer(async (req, res) => {
   const access = hasAccess(req, url, config.accessKey) || authorized(req);
   // Lien ouvert avec ?key= valide : on mémorise la clé dans un cookie.
   const extra = {};
-  if (access && config.accessKey && !isLoopback(req) && presentedKey(req, url).fromQuery) extra['Set-Cookie'] = keyCookie(config.accessKey);
+  if (access && config.accessKey && !isLoopback(req) && presentedKey(req, url).fromQuery) extra['Set-Cookie'] = keyCookie(config.accessKey, req.headers['x-forwarded-proto'] === 'https');
   try {
     if (req.method === 'GET' && url.pathname === '/api/health') return send(res, 200, { ok: true, mode: store.get().meta.mode });
     if (req.method === 'GET' && url.pathname === '/manifest.webmanifest') {
@@ -214,7 +214,12 @@ server.listen(config.port, config.host, async () => {
   console.log(`  Mode : ${config.demo ? `DÉMO (${config.demoReason})` : 'PSN réel'}`);
   console.log(`  Jeton de l'agent vision : ${config.ingestToken}`);
   const links = phoneLinks({ host: config.host, port: config.port, accessKey: config.accessKey });
-  if (links.length) {
+  if (config.publicUrl) {
+    const link = `${config.publicUrl}/${config.accessKey ? `?key=${encodeURIComponent(config.accessKey)}` : ''}`;
+    console.log(`\n  Hébergé en ligne. Sur ton iPhone, ouvre : ${link}`);
+    console.log('  Puis Safari → Partager → « Sur l\'écran d\'accueil ».');
+    if (!config.accessKey) console.log('  ⚠ ACCESS_KEY=off : n\'importe qui avec l\'adresse voit tes stats.');
+  } else if (links.length) {
     console.log('\n  Sur ton iPhone (même Wi-Fi) : scanne ce QR code avec l\'appareil photo, ou ouvre dans Safari :');
     for (const l of links) console.log(`    ${l.url}${l.kind === 'tailscale' ? '   (Tailscale, depuis n\'importe où)' : ''}`);
     try {
@@ -228,6 +233,13 @@ server.listen(config.port, config.host, async () => {
   }
   console.log('');
   Promise.resolve(collector.start()).catch((err) => console.error(err));
+  // Les offres gratuites (Render) endorment le serveur après 15 min sans visite : il se visite lui-même.
+  if (config.keepAlive && config.publicUrl) {
+    setInterval(() => {
+      fetch(`${config.publicUrl}/api/health`).catch((err) => console.warn(`[keep-alive] ${err.message}`));
+    }, 10 * 60 * 1000);
+    console.log('  Maintien en éveil : ping toutes les 10 min.');
+  }
 });
 
 function shutdown() {

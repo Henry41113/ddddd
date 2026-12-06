@@ -66,6 +66,9 @@ export function loadConfig(argv = process.argv.slice(2)) {
     demoReason: demoRequested ? 'demandé' : (!npsso ? 'PSN_NPSSO absent du fichier .env' : null),
     ingestToken: ingestToken(dataDir),
     accessKey: accessKey(dataDir),
+    // Hébergement cloud (Render…) : adresse publique, et ping pour éviter la mise en veille.
+    publicUrl: (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, '') || null,
+    keepAlive: bool('KEEP_ALIVE', Boolean(process.env.RENDER_EXTERNAL_URL)),
     psn: {
       npsso,
       lang: process.env.PSN_LANG || 'fr-FR',
