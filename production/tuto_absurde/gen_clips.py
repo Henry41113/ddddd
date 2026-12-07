@@ -37,8 +37,8 @@ SHOTS = {
     # « Il va te dé-xababer tout doucement. »
     "s6": "close-up of a golden retriever dog slowly tilting its head to the side, looking curiously at the camera, living room",
     # « Et voilà : grand monarque récupéré. »
-    "s7": "a small shiny golden crown resting on top of a neatly folded beige knitted cardigan on a living room "
-          "carpet, a happy golden retriever dog lying next to it, warm sunlight, slow camera push in",
+    "s7": "still life, a small shiny golden royal crown sitting on top of a neatly folded beige knitted cardigan "
+          "on a living room carpet, warm sunlight rays, sparkles, slow camera push in",
     # « Par contre, si c'est le chat qui te xabab… »
     "s8": "close-up of a grey cat staring directly into the camera with a suspicious look, "
           "dim moody lighting, living room at night",
