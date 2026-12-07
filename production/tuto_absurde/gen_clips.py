@@ -32,13 +32,13 @@ SHOTS = {
     "s4": "still life, top-down flat lay of a beige knitted wool cardigan twisted into a rope spiral on a "
           "wooden kitchen table, a wedge of yellow cheese next to it, nobody, slowly rotating",
     # « Étape deux : cardigan sur la tête, et tu fixes ton chien droit dans les genoux. »
-    "s5": "a man sitting cross-legged on a living room floor with a beige knitted cardigan draped over his head, "
-          "staring seriously at a golden retriever dog sitting in front of him, side view",
+    "s5": "point of view shot looking down at a golden retriever dog sitting on a living room carpet and staring "
+          "up into the camera, beige knitted wool fabric hanging over the top edge of the frame",
     # « Il va te dé-xababer tout doucement. »
     "s6": "close-up of a golden retriever dog slowly tilting its head to the side, looking curiously at the camera, living room",
     # « Et voilà : grand monarque récupéré. »
-    "s7": "a proud smiling man with a beige knitted cardigan draped over his head and a small golden crown "
-          "on top of it, sitting on a living room floor next to a golden retriever dog, front view",
+    "s7": "a small shiny golden crown resting on top of a neatly folded beige knitted cardigan on a living room "
+          "carpet, a happy golden retriever dog lying next to it, warm sunlight, slow camera push in",
     # « Par contre, si c'est le chat qui te xabab… »
     "s8": "close-up of a grey cat staring directly into the camera with a suspicious look, "
           "dim moody lighting, living room at night",
