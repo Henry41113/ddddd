@@ -64,6 +64,21 @@ python3 production/tuto_absurde/montage.py music && python3 production/tuto_absu
 Autre prise d'un plan : `SEED=7 python3 production/tuto_absurde/gen_clips.py s5`, puis l'indiquer dans
 `video/tuto_absurde/takes.json` (`{"s5": "s5_7.mp4"}`).
 
+### Prises retenues et rejetées
+
+AnimateDiff sur SD 1.5 ne sait pas représenter « un cardigan posé sur la tête » (il dessine un bonnet) et, quand on
+lui demande des mains qui manipulent un cardigan, il cadre sur un buste féminin : ces prises ont été jetées.
+Les plans qui demandaient un humain ont été réécrits sans personne :
+
+| Plan | Retenu | Rejeté |
+|---|---|---|
+| s2 « …le cardigan » | cardigan vide sur un crochet mural | une chaise vide, sans cardigan |
+| s3 « étape un… manche gauche » | cardigan sur cintre, poussée de caméra vers une manche | buste cadré de près |
+| s4 « plistronnes… fromage » | laine tressée en nœud autour d'un fruit jaune (pas de fromage visible) | buste cadré de près |
+| s5 « étape deux… droit dans les genoux » | plan subjectif : le chien lève les yeux vers la caméra | bonnet au lieu du cardigan, pas de chien |
+| s6 « dé-xababer » | gros plan, tête penchée (graine 7) | chiot, incohérent avec s1 (graine 42) |
+| s7 « grand monarque récupéré » | couronne dorée trônant sur le cardigan drapé (graine 7) | chien à deux têtes (graine 42) |
+
 ## 5. Contrôle après rendu
 
 - Prononciation contrôlée par Whisper « small » en local. Tous les mots réels sont reconnus. Les mots inventés passent
