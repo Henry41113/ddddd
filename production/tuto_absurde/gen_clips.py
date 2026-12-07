@@ -26,7 +26,8 @@ SHOTS = {
     "s2": "close-up of a cozy beige knitted wool cardigan sweater with wooden buttons and long sleeves, "
           "hanging on a coat hook on a living room wall, sleeves gently swaying, soft window light",
     # « Étape un : tu prends le cardigan par la manche gauche. »
-    "s3": "top-down view of two hands lifting a beige knitted wool cardigan by one sleeve on a wooden kitchen table",
+    "s3": "flat lay, top-down view of an empty beige knitted wool cardigan lying flat on a wooden table, "
+          "a single hand entering the frame and pinching the cuff of one sleeve, lifting it up, product photography",
     # « Tu le plistronnes trois fois, dans le sens du fromage. »
     "s4": "close-up of hands twisting a beige knitted cardigan on a wooden table, "
           "a wedge of yellow cheese on the table next to it",
