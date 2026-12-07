@@ -168,7 +168,7 @@ def make_segment(shot, d, idx):
          f"tpad=stop_mode=clone:stop_duration=5,trim=end_frame={n},"
          f"zoompan=z='1+{zoom}*on/{n}':x='max(0,min(iw-iw/zoom,iw*{cx}-iw/zoom/2))':"
          f"y='max(0,min(ih-ih/zoom,ih*{cy}-ih/zoom/2))':d=1:s={W}x{H}:fps={FPS},"
-         ("eq=saturation=0.85:contrast=1.12:brightness=-0.08,vignette=PI/3.2," if shot == "s8" else
+         + ("eq=saturation=0.85:contrast=1.12:brightness=-0.08,vignette=PI/3.2," if shot == "s8" else
           "eq=saturation=1.05:contrast=1.03,") + "noise=alls=4:allf=t,setsar=1",
          "-frames:v", str(n), "-an", "-c:v", "libx264", "-crf", "14", "-preset", "fast", out])
     return out

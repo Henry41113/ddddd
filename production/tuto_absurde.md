@@ -84,6 +84,9 @@ Les plans qui demandaient un humain ont été réécrits sans personne :
 - Prononciation contrôlée par Whisper « small » en local. Tous les mots réels sont reconnus. Les mots inventés passent
   (« xabab » entendu « gzabab », « t'allo-doudou » entendu « t'allou doudou » / « à l'eau doudou », homophones).
   « plistronnes » est écrit « plisstronnes » dans le texte prononcé (sinon il est entendu « plus stronne »).
+- Mix final retranscrit par Whisper : tout le texte est reconnu, la musique ne masque pas la voix.
+  Son : −14,6 LUFS intégrés, crête à −1,5 dBFS. Image : 1080x1920, 30 i/s, 26,6 s.
+- Planche de vignettes relue : sous-titres sur une ligne, étiquettes lisibles, pas de plan répété.
 - Version accélérée testée puis abandonnée : au-delà, les mots inventés deviennent incompréhensibles.
 
 ## 6. Packaging TikTok
