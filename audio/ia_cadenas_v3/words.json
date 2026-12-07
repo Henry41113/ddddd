@@ -1,0 +1,356 @@
+[
+{
+"line": 0,
+"word": "Ce",
+"start": 0.21,
+"end": 0.21
+},
+{
+"line": 0,
+"word": "petit",
+"start": 0.21,
+"end": 0.45
+},
+{
+"line": 0,
+"word": "cadenas",
+"start": 0.45,
+"end": 0.83
+},
+{
+"line": 0,
+"word": "protège",
+"start": 0.83,
+"end": 1.31
+},
+{
+"line": 0,
+"word": "tes",
+"start": 1.31,
+"end": 1.47
+},
+{
+"line": 0,
+"word": "mots",
+"start": 1.47,
+"end": 1.59
+},
+{
+"line": 0,
+"word": "de",
+"start": 1.59,
+"end": 1.71
+},
+{
+"line": 0,
+"word": "passe.",
+"start": 1.71,
+"end": 1.89
+},
+{
+"line": 1,
+"word": "OpenAI",
+"start": 2.71,
+"end": 3.07
+},
+{
+"line": 1,
+"word": "et",
+"start": 3.07,
+"end": 3.63
+},
+{
+"line": 1,
+"word": "Anthropic",
+"start": 3.63,
+"end": 4.03
+},
+{
+"line": 1,
+"word": "ont",
+"start": 4.03,
+"end": 4.31
+},
+{
+"line": 1,
+"word": "trouvé",
+"start": 4.31,
+"end": 4.59
+},
+{
+"line": 1,
+"word": "des",
+"start": 4.59,
+"end": 4.75
+},
+{
+"line": 1,
+"word": "failles",
+"start": 4.75,
+"end": 5.03
+},
+{
+"line": 1,
+"word": "dans",
+"start": 5.03,
+"end": 5.19
+},
+{
+"line": 1,
+"word": "une",
+"start": 5.19,
+"end": 5.35
+},
+{
+"line": 1,
+"word": "partie",
+"start": 5.35,
+"end": 5.57
+},
+{
+"line": 1,
+"word": "de",
+"start": 5.59,
+"end": 5.75
+},
+{
+"line": 1,
+"word": "la",
+"start": 5.75,
+"end": 5.87
+},
+{
+"line": 1,
+"word": "cryptographie",
+"start": 5.87,
+"end": 6.45
+},
+{
+"line": 1,
+"word": "d'Internet.",
+"start": 6.45,
+"end": 6.85
+},
+{
+"line": 2,
+"word": "Lesquelles",
+"start": 7.586,
+"end": 7.826
+},
+{
+"line": 2,
+"word": "?",
+"start": 7.826,
+"end": 8.006
+},
+{
+"line": 3,
+"word": "Ils",
+"start": 8.586,
+"end": 8.606
+},
+{
+"line": 3,
+"word": "ne",
+"start": 8.606,
+"end": 8.726
+},
+{
+"line": 3,
+"word": "le",
+"start": 8.726,
+"end": 8.826
+},
+{
+"line": 3,
+"word": "disent",
+"start": 8.826,
+"end": 9.046
+},
+{
+"line": 3,
+"word": "pas.",
+"start": 9.046,
+"end": 9.346
+},
+{
+"line": 4,
+"word": "Chrome,",
+"start": 10.047,
+"end": 10.227
+},
+{
+"line": 4,
+"word": "lui,",
+"start": 10.227,
+"end": 10.387
+},
+{
+"line": 4,
+"word": "accélère.",
+"start": 10.387,
+"end": 10.767
+},
+{
+"line": 5,
+"word": "Et",
+"start": 11.663,
+"end": 11.663
+},
+{
+"line": 5,
+"word": "toi",
+"start": 11.683,
+"end": 11.903
+},
+{
+"line": 5,
+"word": "?",
+"start": 11.903,
+"end": 12.023
+},
+{
+"line": 6,
+"word": "Navigateur",
+"start": 12.42,
+"end": 12.76
+},
+{
+"line": 6,
+"word": "à",
+"start": 12.76,
+"end": 12.94
+},
+{
+"line": 6,
+"word": "jour",
+"start": 12.94,
+"end": 13.2
+},
+{
+"line": 6,
+"word": ":",
+"start": 13.2,
+"end": 13.56
+},
+{
+"line": 6,
+"word": "ta",
+"start": 13.6,
+"end": 13.6
+},
+{
+"line": 6,
+"word": "connexion",
+"start": 13.6,
+"end": 14.08
+},
+{
+"line": 6,
+"word": "est",
+"start": 14.08,
+"end": 14.18
+},
+{
+"line": 6,
+"word": "souvent",
+"start": 14.18,
+"end": 14.4
+},
+{
+"line": 6,
+"word": "déjà",
+"start": 14.4,
+"end": 14.64
+},
+{
+"line": 6,
+"word": "chiffrée",
+"start": 14.64,
+"end": 15.1
+},
+{
+"line": 6,
+"word": "en",
+"start": 15.1,
+"end": 15.24
+},
+{
+"line": 6,
+"word": "post-quantique.",
+"start": 15.24,
+"end": 15.64
+},
+{
+"line": 7,
+"word": "Un",
+"start": 16.397,
+"end": 16.397
+},
+{
+"line": 7,
+"word": "chiffrement",
+"start": 16.397,
+"end": 16.837
+},
+{
+"line": 7,
+"word": "fondé",
+"start": 16.837,
+"end": 17.297
+},
+{
+"line": 7,
+"word": "sur",
+"start": 17.297,
+"end": 17.457
+},
+{
+"line": 7,
+"word": "d'autres",
+"start": 17.457,
+"end": 17.617
+},
+{
+"line": 7,
+"word": "mathématiques,",
+"start": 17.617,
+"end": 18.337
+},
+{
+"line": 7,
+"word": "que",
+"start": 18.697,
+"end": 18.697
+},
+{
+"line": 7,
+"word": "ces",
+"start": 18.697,
+"end": 18.877
+},
+{
+"line": 7,
+"word": "failles",
+"start": 18.877,
+"end": 19.117
+},
+{
+"line": 7,
+"word": "ne",
+"start": 19.117,
+"end": 19.237
+},
+{
+"line": 7,
+"word": "touchent",
+"start": 19.237,
+"end": 19.497
+},
+{
+"line": 7,
+"word": "pas.",
+"start": 19.497,
+"end": 19.597
+}
+]

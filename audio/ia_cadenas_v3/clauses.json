@@ -1,0 +1,50 @@
+[
+ {
+  "text": "Ce petit cadenas protège tes mots de passe.",
+  "spoken": "Ce petit cadenas protège tes mots de passe.",
+  "start": 0.06,
+  "end": 2.18
+ },
+ {
+  "text": "OpenAI et Anthropic ont trouvé des failles dans une partie de la cryptographie d'Internet.",
+  "spoken": "Opène Èï Aïe et Antropik ont trouvé des failles dans une partie de la cryptographie d'Internet.",
+  "start": 2.48,
+  "end": 6.976
+ },
+ {
+  "text": "Lesquelles ?",
+  "spoken": "Lesquelles ?",
+  "start": 7.276,
+  "end": 8.056
+ },
+ {
+  "text": "Ils ne le disent pas.",
+  "spoken": "Ils ne le disent pas.",
+  "start": 8.456,
+  "end": 9.467
+ },
+ {
+  "text": "Chrome, lui, accélère.",
+  "spoken": "Chrome, lui, accélère.",
+  "start": 9.817,
+  "end": 10.933
+ },
+ {
+  "text": "Et toi ?",
+  "spoken": "Et toi ?",
+  "start": 11.433,
+  "end": 12.04
+ },
+ {
+  "text": "Navigateur à jour : ta connexion est souvent déjà chiffrée en post-quantique.",
+  "spoken": "Navigateur à jour : ta connexion est souvent déjà chiffrée en post-quantique.",
+  "start": 12.29,
+  "end": 16.017
+ },
+ {
+  "text": "Un chiffrement fondé sur d'autres mathématiques, que ces failles ne touchent pas.",
+  "spoken": "Un chiffrement fondé sur d'autres mathématiques, que ces failles ne touchent pas.",
+  "start": 16.267,
+  "end": 19.784
+ }
+]
