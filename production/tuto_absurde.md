@@ -101,3 +101,8 @@ Les plans qui demandaient un humain ont été réécrits sans personne :
 - Voix de synthèse : le format « tuto absurde » fonctionne le mieux avec une vraie voix pince-sans-rire.
 - Pas de face-cam : les meilleurs comptes jouent le tuto eux-mêmes, avec de vrais gestes.
 - Plans générés : mouvement limité (2 s étirées), résolution d'origine de 448x768 montée en 1080p, détails parfois flous.
+
+## 8. Publication
+
+Publiée le 07/12/2026 sur TikTok (compte Astuces&ActusFR) via vidIQ : publique, commentaires autorisés,
+musique confirmée, marquée « contenu généré par IA ». postId vidIQ : 201a1bee-6d3b-4d81-9c7a-a34b174dd6e8.
