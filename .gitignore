@@ -3,3 +3,6 @@ __pycache__/
 video/montage/*_4k.mp4
 audio/durif_legend/txt_*.txt
 models/
+video/tuto_absurde/seg_*
+video/tuto_absurde/concat.txt
+audio/tuto_absurde/mix_raw.wav

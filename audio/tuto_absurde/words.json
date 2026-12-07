@@ -1,0 +1,542 @@
+[
+{
+"line": 0,
+"word": "Si",
+"start": 0.19,
+"end": 0.27
+},
+{
+"line": 0,
+"word": "ton",
+"start": 0.27,
+"end": 0.41
+},
+{
+"line": 0,
+"word": "chien",
+"start": 0.41,
+"end": 0.67
+},
+{
+"line": 0,
+"word": "te",
+"start": 0.67,
+"end": 0.77
+},
+{
+"line": 0,
+"word": "xabab",
+"start": 0.77,
+"end": 1.15
+},
+{
+"line": 0,
+"word": "le",
+"start": 1.15,
+"end": 1.29
+},
+{
+"line": 0,
+"word": "grand",
+"start": 1.29,
+"end": 1.43
+},
+{
+"line": 0,
+"word": "monarque,",
+"start": 1.43,
+"end": 1.78
+},
+{
+"line": 1,
+"word": "tu",
+"start": 2.198,
+"end": 2.198
+},
+{
+"line": 1,
+"word": "dois",
+"start": 2.198,
+"end": 2.338
+},
+{
+"line": 1,
+"word": "simplement",
+"start": 2.338,
+"end": 2.578
+},
+{
+"line": 1,
+"word": "t'allo-doudou",
+"start": 2.578,
+"end": 3.298
+},
+{
+"line": 1,
+"word": "le",
+"start": 3.298,
+"end": 3.338
+},
+{
+"line": 1,
+"word": "cardigan.",
+"start": 3.338,
+"end": 3.918
+},
+{
+"line": 2,
+"word": "Étape",
+"start": 4.301,
+"end": 4.561
+},
+{
+"line": 2,
+"word": "un",
+"start": 4.561,
+"end": 4.641
+},
+{
+"line": 2,
+"word": ":",
+"start": 4.641,
+"end": 4.741
+},
+{
+"line": 2,
+"word": "tu",
+"start": 5.221,
+"end": 5.221
+},
+{
+"line": 2,
+"word": "prends",
+"start": 5.221,
+"end": 5.401
+},
+{
+"line": 2,
+"word": "le",
+"start": 5.401,
+"end": 5.521
+},
+{
+"line": 2,
+"word": "cardigan",
+"start": 5.521,
+"end": 5.881
+},
+{
+"line": 2,
+"word": "par",
+"start": 5.881,
+"end": 6.061
+},
+{
+"line": 2,
+"word": "la",
+"start": 6.061,
+"end": 6.201
+},
+{
+"line": 2,
+"word": "manche",
+"start": 6.201,
+"end": 6.401
+},
+{
+"line": 2,
+"word": "gauche.",
+"start": 6.401,
+"end": 6.821
+},
+{
+"line": 2,
+"word": "La",
+"start": 7.161,
+"end": 7.221
+},
+{
+"line": 2,
+"word": "gauche",
+"start": 7.221,
+"end": 7.421
+},
+{
+"line": 2,
+"word": "du",
+"start": 7.421,
+"end": 7.621
+},
+{
+"line": 2,
+"word": "chien.",
+"start": 7.621,
+"end": 8.001
+},
+{
+"line": 3,
+"word": "Tu",
+"start": 8.287,
+"end": 8.287
+},
+{
+"line": 3,
+"word": "le",
+"start": 8.287,
+"end": 8.447
+},
+{
+"line": 3,
+"word": "plistronnes",
+"start": 8.447,
+"end": 8.887
+},
+{
+"line": 3,
+"word": "trois",
+"start": 8.887,
+"end": 9.127
+},
+{
+"line": 3,
+"word": "fois,",
+"start": 9.127,
+"end": 9.407
+},
+{
+"line": 3,
+"word": "dans",
+"start": 9.587,
+"end": 9.687
+},
+{
+"line": 3,
+"word": "le",
+"start": 9.687,
+"end": 9.807
+},
+{
+"line": 3,
+"word": "sens",
+"start": 9.807,
+"end": 9.927
+},
+{
+"line": 3,
+"word": "du",
+"start": 9.927,
+"end": 10.087
+},
+{
+"line": 3,
+"word": "fromage.",
+"start": 10.087,
+"end": 10.387
+},
+{
+"line": 4,
+"word": "Jamais",
+"start": 11.018,
+"end": 11.158
+},
+{
+"line": 4,
+"word": "le",
+"start": 11.158,
+"end": 11.258
+},
+{
+"line": 4,
+"word": "mardi.",
+"start": 11.258,
+"end": 11.608
+},
+{
+"line": 4,
+"word": "Le",
+"start": 12.138,
+"end": 12.138
+},
+{
+"line": 4,
+"word": "mardi,",
+"start": 12.138,
+"end": 12.558
+},
+{
+"line": 4,
+"word": "il",
+"start": 12.898,
+"end": 12.898
+},
+{
+"line": 4,
+"word": "glouve.",
+"start": 12.898,
+"end": 13.248
+},
+{
+"line": 5,
+"word": "Étape",
+"start": 13.838,
+"end": 13.998
+},
+{
+"line": 5,
+"word": "deux",
+"start": 13.998,
+"end": 14.118
+},
+{
+"line": 5,
+"word": ":",
+"start": 14.118,
+"end": 14.398
+},
+{
+"line": 5,
+"word": "cardigan",
+"start": 14.438,
+"end": 14.698
+},
+{
+"line": 5,
+"word": "sur",
+"start": 14.698,
+"end": 14.918
+},
+{
+"line": 5,
+"word": "la",
+"start": 14.918,
+"end": 15.078
+},
+{
+"line": 5,
+"word": "tête,",
+"start": 15.078,
+"end": 15.628
+},
+{
+"line": 5,
+"word": "et",
+"start": 15.698,
+"end": 15.758
+},
+{
+"line": 5,
+"word": "tu",
+"start": 15.758,
+"end": 15.838
+},
+{
+"line": 5,
+"word": "fixes",
+"start": 15.838,
+"end": 16.058
+},
+{
+"line": 5,
+"word": "ton",
+"start": 16.058,
+"end": 16.258
+},
+{
+"line": 5,
+"word": "chien",
+"start": 16.258,
+"end": 16.438
+},
+{
+"line": 5,
+"word": "droit",
+"start": 16.438,
+"end": 16.638
+},
+{
+"line": 5,
+"word": "dans",
+"start": 16.638,
+"end": 16.778
+},
+{
+"line": 5,
+"word": "les",
+"start": 16.778,
+"end": 16.878
+},
+{
+"line": 5,
+"word": "genoux.",
+"start": 16.878,
+"end": 17.198
+},
+{
+"line": 6,
+"word": "Il",
+"start": 17.553,
+"end": 17.553
+},
+{
+"line": 6,
+"word": "va",
+"start": 17.553,
+"end": 17.693
+},
+{
+"line": 6,
+"word": "te",
+"start": 17.693,
+"end": 17.893
+},
+{
+"line": 6,
+"word": "dé-xababer",
+"start": 17.893,
+"end": 18.333
+},
+{
+"line": 6,
+"word": "tout",
+"start": 18.333,
+"end": 18.653
+},
+{
+"line": 6,
+"word": "doucement.",
+"start": 18.653,
+"end": 19.093
+},
+{
+"line": 7,
+"word": "Et",
+"start": 19.405,
+"end": 19.405
+},
+{
+"line": 7,
+"word": "voilà.",
+"start": 19.405,
+"end": 19.785
+},
+{
+"line": 7,
+"word": "Grand",
+"start": 20.125,
+"end": 20.285
+},
+{
+"line": 7,
+"word": "monarque",
+"start": 20.285,
+"end": 20.725
+},
+{
+"line": 7,
+"word": "récupéré.",
+"start": 20.725,
+"end": 21.405
+},
+{
+"line": 8,
+"word": "Par",
+"start": 22.036,
+"end": 22.036
+},
+{
+"line": 8,
+"word": "contre,",
+"start": 22.036,
+"end": 22.596
+},
+{
+"line": 8,
+"word": "si",
+"start": 22.976,
+"end": 22.976
+},
+{
+"line": 8,
+"word": "c'est",
+"start": 22.976,
+"end": 23.096
+},
+{
+"line": 8,
+"word": "le",
+"start": 23.096,
+"end": 23.236
+},
+{
+"line": 8,
+"word": "chat",
+"start": 23.236,
+"end": 23.396
+},
+{
+"line": 8,
+"word": "qui",
+"start": 23.396,
+"end": 23.536
+},
+{
+"line": 8,
+"word": "te",
+"start": 23.536,
+"end": 23.616
+},
+{
+"line": 8,
+"word": "xabab…",
+"start": 23.616,
+"end": 23.966
+},
+{
+"line": 9,
+"word": "Là,",
+"start": 24.861,
+"end": 24.961
+},
+{
+"line": 9,
+"word": "je",
+"start": 25.281,
+"end": 25.281
+},
+{
+"line": 9,
+"word": "ne",
+"start": 25.281,
+"end": 25.381
+},
+{
+"line": 9,
+"word": "peux",
+"start": 25.381,
+"end": 25.461
+},
+{
+"line": 9,
+"word": "plus",
+"start": 25.461,
+"end": 25.601
+},
+{
+"line": 9,
+"word": "rien",
+"start": 25.601,
+"end": 25.841
+},
+{
+"line": 9,
+"word": "pour",
+"start": 25.841,
+"end": 26.081
+},
+{
+"line": 9,
+"word": "toi.",
+"start": 26.081,
+"end": 26.361
+}
+]

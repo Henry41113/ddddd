@@ -1,0 +1,107 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,Inter Display,70,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,5,2,2,80,80,560,1
+Style: Chip,Inter Display,54,&H00141414,&H00FFFFFF,&H00FFFFFF,&H00FFFFFF,1,0,0,0,100,100,2,0,3,18,0,7,70,70,150,1
+Style: Stamp,Inter Display,92,&H002A2AE0,&H00FFFFFF,&H002A2AE0,&H00000000,1,0,0,0,100,100,4,-8,1,6,0,5,60,60,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 1,0:00:00.14,0:00:00.27,Sub,,0,0,0,,{\c&H00D7FF&}Si{\c&HFFFFFF&} ton chien te
+Dialogue: 1,0:00:00.27,0:00:00.41,Sub,,0,0,0,,Si {\c&H00D7FF&}ton{\c&HFFFFFF&} chien te
+Dialogue: 1,0:00:00.41,0:00:00.67,Sub,,0,0,0,,Si ton {\c&H00D7FF&}chien{\c&HFFFFFF&} te
+Dialogue: 1,0:00:00.67,0:00:00.77,Sub,,0,0,0,,Si ton chien {\c&H00D7FF&}te{\c&HFFFFFF&}
+Dialogue: 1,0:00:00.72,0:00:01.15,Sub,,0,0,0,,{\c&H00D7FF&}xabab{\c&HFFFFFF&} le grand monarque,
+Dialogue: 1,0:00:01.15,0:00:01.29,Sub,,0,0,0,,xabab {\c&H00D7FF&}le{\c&HFFFFFF&} grand monarque,
+Dialogue: 1,0:00:01.29,0:00:01.43,Sub,,0,0,0,,xabab le {\c&H00D7FF&}grand{\c&HFFFFFF&} monarque,
+Dialogue: 1,0:00:01.43,0:00:02.20,Sub,,0,0,0,,xabab le grand {\c&H00D7FF&}monarque,{\c&HFFFFFF&}
+Dialogue: 1,0:00:02.15,0:00:02.20,Sub,,0,0,0,,{\c&H00D7FF&}tu{\c&HFFFFFF&} dois simplement t'allo-doudou
+Dialogue: 1,0:00:02.20,0:00:02.34,Sub,,0,0,0,,tu {\c&H00D7FF&}dois{\c&HFFFFFF&} simplement t'allo-doudou
+Dialogue: 1,0:00:02.34,0:00:02.58,Sub,,0,0,0,,tu dois {\c&H00D7FF&}simplement{\c&HFFFFFF&} t'allo-doudou
+Dialogue: 1,0:00:02.58,0:00:03.30,Sub,,0,0,0,,tu dois simplement {\c&H00D7FF&}t'allo-doudou{\c&HFFFFFF&}
+Dialogue: 1,0:00:03.25,0:00:03.34,Sub,,0,0,0,,{\c&H00D7FF&}le{\c&HFFFFFF&} cardigan.
+Dialogue: 1,0:00:03.34,0:00:04.30,Sub,,0,0,0,,le {\c&H00D7FF&}cardigan.{\c&HFFFFFF&}
+Dialogue: 1,0:00:04.25,0:00:04.56,Sub,,0,0,0,,{\c&H00D7FF&}Étape{\c&HFFFFFF&} un :
+Dialogue: 1,0:00:04.56,0:00:04.64,Sub,,0,0,0,,Étape {\c&H00D7FF&}un{\c&HFFFFFF&} :
+Dialogue: 1,0:00:04.64,0:00:05.22,Sub,,0,0,0,,Étape un {\c&H00D7FF&}:{\c&HFFFFFF&}
+Dialogue: 1,0:00:05.17,0:00:05.22,Sub,,0,0,0,,{\c&H00D7FF&}tu{\c&HFFFFFF&} prends le cardigan
+Dialogue: 1,0:00:05.22,0:00:05.40,Sub,,0,0,0,,tu {\c&H00D7FF&}prends{\c&HFFFFFF&} le cardigan
+Dialogue: 1,0:00:05.40,0:00:05.52,Sub,,0,0,0,,tu prends {\c&H00D7FF&}le{\c&HFFFFFF&} cardigan
+Dialogue: 1,0:00:05.52,0:00:05.88,Sub,,0,0,0,,tu prends le {\c&H00D7FF&}cardigan{\c&HFFFFFF&}
+Dialogue: 1,0:00:05.83,0:00:06.06,Sub,,0,0,0,,{\c&H00D7FF&}par{\c&HFFFFFF&} la manche gauche.
+Dialogue: 1,0:00:06.06,0:00:06.20,Sub,,0,0,0,,par {\c&H00D7FF&}la{\c&HFFFFFF&} manche gauche.
+Dialogue: 1,0:00:06.20,0:00:06.40,Sub,,0,0,0,,par la {\c&H00D7FF&}manche{\c&HFFFFFF&} gauche.
+Dialogue: 1,0:00:06.40,0:00:07.16,Sub,,0,0,0,,par la manche {\c&H00D7FF&}gauche.{\c&HFFFFFF&}
+Dialogue: 1,0:00:07.11,0:00:07.22,Sub,,0,0,0,,{\c&H00D7FF&}La{\c&HFFFFFF&} gauche du chien.
+Dialogue: 1,0:00:07.22,0:00:07.42,Sub,,0,0,0,,La {\c&H00D7FF&}gauche{\c&HFFFFFF&} du chien.
+Dialogue: 1,0:00:07.42,0:00:07.62,Sub,,0,0,0,,La gauche {\c&H00D7FF&}du{\c&HFFFFFF&} chien.
+Dialogue: 1,0:00:07.62,0:00:08.29,Sub,,0,0,0,,La gauche du {\c&H00D7FF&}chien.{\c&HFFFFFF&}
+Dialogue: 1,0:00:08.24,0:00:08.29,Sub,,0,0,0,,{\c&H00D7FF&}Tu{\c&HFFFFFF&} le plistronnes trois
+Dialogue: 1,0:00:08.29,0:00:08.45,Sub,,0,0,0,,Tu {\c&H00D7FF&}le{\c&HFFFFFF&} plistronnes trois
+Dialogue: 1,0:00:08.45,0:00:08.89,Sub,,0,0,0,,Tu le {\c&H00D7FF&}plistronnes{\c&HFFFFFF&} trois
+Dialogue: 1,0:00:08.89,0:00:09.13,Sub,,0,0,0,,Tu le plistronnes {\c&H00D7FF&}trois{\c&HFFFFFF&}
+Dialogue: 1,0:00:09.08,0:00:09.59,Sub,,0,0,0,,{\c&H00D7FF&}fois,{\c&HFFFFFF&}
+Dialogue: 1,0:00:09.54,0:00:09.69,Sub,,0,0,0,,{\c&H00D7FF&}dans{\c&HFFFFFF&} le sens du
+Dialogue: 1,0:00:09.69,0:00:09.81,Sub,,0,0,0,,dans {\c&H00D7FF&}le{\c&HFFFFFF&} sens du
+Dialogue: 1,0:00:09.81,0:00:09.93,Sub,,0,0,0,,dans le {\c&H00D7FF&}sens{\c&HFFFFFF&} du
+Dialogue: 1,0:00:09.93,0:00:10.09,Sub,,0,0,0,,dans le sens {\c&H00D7FF&}du{\c&HFFFFFF&}
+Dialogue: 1,0:00:10.04,0:00:10.99,Sub,,0,0,0,,{\c&H00D7FF&}fromage.{\c&HFFFFFF&}
+Dialogue: 1,0:00:10.97,0:00:11.16,Sub,,0,0,0,,{\c&H00D7FF&}Jamais{\c&HFFFFFF&} le mardi.
+Dialogue: 1,0:00:11.16,0:00:11.26,Sub,,0,0,0,,Jamais {\c&H00D7FF&}le{\c&HFFFFFF&} mardi.
+Dialogue: 1,0:00:11.26,0:00:12.14,Sub,,0,0,0,,Jamais le {\c&H00D7FF&}mardi.{\c&HFFFFFF&}
+Dialogue: 1,0:00:12.09,0:00:12.14,Sub,,0,0,0,,{\c&H00D7FF&}Le{\c&HFFFFFF&} mardi,
+Dialogue: 1,0:00:12.14,0:00:12.90,Sub,,0,0,0,,Le {\c&H00D7FF&}mardi,{\c&HFFFFFF&}
+Dialogue: 1,0:00:12.85,0:00:12.90,Sub,,0,0,0,,{\c&H00D7FF&}il{\c&HFFFFFF&} glouve.
+Dialogue: 1,0:00:12.90,0:00:13.84,Sub,,0,0,0,,il {\c&H00D7FF&}glouve.{\c&HFFFFFF&}
+Dialogue: 1,0:00:13.79,0:00:14.00,Sub,,0,0,0,,{\c&H00D7FF&}Étape{\c&HFFFFFF&} deux :
+Dialogue: 1,0:00:14.00,0:00:14.12,Sub,,0,0,0,,Étape {\c&H00D7FF&}deux{\c&HFFFFFF&} :
+Dialogue: 1,0:00:14.12,0:00:14.44,Sub,,0,0,0,,Étape deux {\c&H00D7FF&}:{\c&HFFFFFF&}
+Dialogue: 1,0:00:14.39,0:00:14.70,Sub,,0,0,0,,{\c&H00D7FF&}cardigan{\c&HFFFFFF&} sur la tête,
+Dialogue: 1,0:00:14.70,0:00:14.92,Sub,,0,0,0,,cardigan {\c&H00D7FF&}sur{\c&HFFFFFF&} la tête,
+Dialogue: 1,0:00:14.92,0:00:15.08,Sub,,0,0,0,,cardigan sur {\c&H00D7FF&}la{\c&HFFFFFF&} tête,
+Dialogue: 1,0:00:15.08,0:00:15.70,Sub,,0,0,0,,cardigan sur la {\c&H00D7FF&}tête,{\c&HFFFFFF&}
+Dialogue: 1,0:00:15.65,0:00:15.76,Sub,,0,0,0,,{\c&H00D7FF&}et{\c&HFFFFFF&} tu fixes ton
+Dialogue: 1,0:00:15.76,0:00:15.84,Sub,,0,0,0,,et {\c&H00D7FF&}tu{\c&HFFFFFF&} fixes ton
+Dialogue: 1,0:00:15.84,0:00:16.06,Sub,,0,0,0,,et tu {\c&H00D7FF&}fixes{\c&HFFFFFF&} ton
+Dialogue: 1,0:00:16.06,0:00:16.26,Sub,,0,0,0,,et tu fixes {\c&H00D7FF&}ton{\c&HFFFFFF&}
+Dialogue: 1,0:00:16.21,0:00:16.44,Sub,,0,0,0,,{\c&H00D7FF&}chien{\c&HFFFFFF&} droit dans les
+Dialogue: 1,0:00:16.44,0:00:16.64,Sub,,0,0,0,,chien {\c&H00D7FF&}droit{\c&HFFFFFF&} dans les
+Dialogue: 1,0:00:16.64,0:00:16.78,Sub,,0,0,0,,chien droit {\c&H00D7FF&}dans{\c&HFFFFFF&} les
+Dialogue: 1,0:00:16.78,0:00:16.88,Sub,,0,0,0,,chien droit dans {\c&H00D7FF&}les{\c&HFFFFFF&}
+Dialogue: 1,0:00:16.83,0:00:17.55,Sub,,0,0,0,,{\c&H00D7FF&}genoux.{\c&HFFFFFF&}
+Dialogue: 1,0:00:17.50,0:00:17.55,Sub,,0,0,0,,{\c&H00D7FF&}Il{\c&HFFFFFF&} va te dé-xababer
+Dialogue: 1,0:00:17.55,0:00:17.69,Sub,,0,0,0,,Il {\c&H00D7FF&}va{\c&HFFFFFF&} te dé-xababer
+Dialogue: 1,0:00:17.69,0:00:17.89,Sub,,0,0,0,,Il va {\c&H00D7FF&}te{\c&HFFFFFF&} dé-xababer
+Dialogue: 1,0:00:17.89,0:00:18.33,Sub,,0,0,0,,Il va te {\c&H00D7FF&}dé-xababer{\c&HFFFFFF&}
+Dialogue: 1,0:00:18.28,0:00:18.65,Sub,,0,0,0,,{\c&H00D7FF&}tout{\c&HFFFFFF&} doucement.
+Dialogue: 1,0:00:18.65,0:00:19.41,Sub,,0,0,0,,tout {\c&H00D7FF&}doucement.{\c&HFFFFFF&}
+Dialogue: 1,0:00:19.36,0:00:19.41,Sub,,0,0,0,,{\c&H00D7FF&}Et{\c&HFFFFFF&} voilà.
+Dialogue: 1,0:00:19.41,0:00:20.12,Sub,,0,0,0,,Et {\c&H00D7FF&}voilà.{\c&HFFFFFF&}
+Dialogue: 1,0:00:20.07,0:00:20.29,Sub,,0,0,0,,{\c&H00D7FF&}Grand{\c&HFFFFFF&} monarque récupéré.
+Dialogue: 1,0:00:20.29,0:00:20.73,Sub,,0,0,0,,Grand {\c&H00D7FF&}monarque{\c&HFFFFFF&} récupéré.
+Dialogue: 1,0:00:20.73,0:00:22.01,Sub,,0,0,0,,Grand monarque {\c&H00D7FF&}récupéré.{\c&HFFFFFF&}
+Dialogue: 1,0:00:21.99,0:00:22.04,Sub,,0,0,0,,{\c&H00D7FF&}Par{\c&HFFFFFF&} contre,
+Dialogue: 1,0:00:22.04,0:00:22.98,Sub,,0,0,0,,Par {\c&H00D7FF&}contre,{\c&HFFFFFF&}
+Dialogue: 1,0:00:22.93,0:00:22.98,Sub,,0,0,0,,{\c&H00D7FF&}si{\c&HFFFFFF&} c'est le chat
+Dialogue: 1,0:00:22.98,0:00:23.10,Sub,,0,0,0,,si {\c&H00D7FF&}c'est{\c&HFFFFFF&} le chat
+Dialogue: 1,0:00:23.10,0:00:23.24,Sub,,0,0,0,,si c'est {\c&H00D7FF&}le{\c&HFFFFFF&} chat
+Dialogue: 1,0:00:23.24,0:00:23.40,Sub,,0,0,0,,si c'est le {\c&H00D7FF&}chat{\c&HFFFFFF&}
+Dialogue: 1,0:00:23.35,0:00:23.54,Sub,,0,0,0,,{\c&H00D7FF&}qui{\c&HFFFFFF&} te xabab…
+Dialogue: 1,0:00:23.54,0:00:23.62,Sub,,0,0,0,,qui {\c&H00D7FF&}te{\c&HFFFFFF&} xabab…
+Dialogue: 1,0:00:23.62,0:00:24.57,Sub,,0,0,0,,qui te {\c&H00D7FF&}xabab…{\c&HFFFFFF&}
+Dialogue: 1,0:00:24.81,0:00:25.28,Sub,,0,0,0,,{\c&H00D7FF&}Là,{\c&HFFFFFF&}
+Dialogue: 1,0:00:25.23,0:00:25.28,Sub,,0,0,0,,{\c&H00D7FF&}je{\c&HFFFFFF&} ne peux plus
+Dialogue: 1,0:00:25.28,0:00:25.38,Sub,,0,0,0,,je {\c&H00D7FF&}ne{\c&HFFFFFF&} peux plus
+Dialogue: 1,0:00:25.38,0:00:25.46,Sub,,0,0,0,,je ne {\c&H00D7FF&}peux{\c&HFFFFFF&} plus
+Dialogue: 1,0:00:25.46,0:00:25.60,Sub,,0,0,0,,je ne peux {\c&H00D7FF&}plus{\c&HFFFFFF&}
+Dialogue: 1,0:00:25.55,0:00:25.84,Sub,,0,0,0,,{\c&H00D7FF&}rien{\c&HFFFFFF&} pour toi.
+Dialogue: 1,0:00:25.84,0:00:26.08,Sub,,0,0,0,,rien {\c&H00D7FF&}pour{\c&HFFFFFF&} toi.
+Dialogue: 1,0:00:26.08,0:00:26.58,Sub,,0,0,0,,rien pour {\c&H00D7FF&}toi.{\c&HFFFFFF&}
+Dialogue: 2,0:00:04.16,0:00:08.14,Chip,,0,0,0,,{\fad(80,0)}ÉTAPE 1
+Dialogue: 2,0:00:10.90,0:00:13.74,Stamp,,0,0,0,,{\pos(540,691)\fscx160\fscy160\t(0,120,\fscx100\fscy100)}JAMAIS LE MARDI
+Dialogue: 2,0:00:13.66,0:00:17.36,Chip,,0,0,0,,{\fad(80,0)}ÉTAPE 2
