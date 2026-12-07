@@ -160,10 +160,14 @@ def make_segment(shot, d, idx):
         src2 = pp
     out = os.path.join(V, f"seg_{idx}.mp4")
     n = int(round(d * FPS))
-    zoom = 0.06 if shot != "s8" else 0.14  # le chat : poussée plus forte, la tension monte
+    # poussée de caméra : (zoom final, cible x, cible y) en fraction de l'image
+    zoom, cx, cy = {"s8": (0.14, 0.5, 0.4),     # le chat : poussée plus forte, la tension monte
+                    "s3": (0.45, 0.28, 0.72),   # vers la manche gauche
+                    }.get(shot, (0.06, 0.5, 0.5))
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", src2, "-vf",
          f"tpad=stop_mode=clone:stop_duration=5,trim=end_frame={n},"
-         f"zoompan=z='1+{zoom}*on/{n}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},"
+         f"zoompan=z='1+{zoom}*on/{n}':x='max(0,min(iw-iw/zoom,iw*{cx}-iw/zoom/2))':"
+         f"y='max(0,min(ih-ih/zoom,ih*{cy}-ih/zoom/2))':d=1:s={W}x{H}:fps={FPS},"
          ("eq=saturation=0.85:contrast=1.12:brightness=-0.08,vignette=PI/3.2," if shot == "s8" else
           "eq=saturation=1.05:contrast=1.03,") + "noise=alls=4:allf=t,setsar=1",
          "-frames:v", str(n), "-an", "-c:v", "libx264", "-crf", "14", "-preset", "fast", out])
