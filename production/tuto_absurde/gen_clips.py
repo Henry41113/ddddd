@@ -27,10 +27,10 @@ SHOTS = {
           "hanging on a coat hook on a living room wall, sleeves gently swaying, soft window light",
     # « Étape un : tu prends le cardigan par la manche gauche. »
     "s3": "flat lay, top-down view of an empty beige knitted wool cardigan lying flat on a wooden table, "
-          "a single hand entering the frame and pinching the cuff of one sleeve, lifting it up, product photography",
+          "nobody, one sleeve slowly lifting up, still life, product photography",
     # « Tu le plistronnes trois fois, dans le sens du fromage. »
-    "s4": "close-up of hands twisting a beige knitted cardigan on a wooden table, "
-          "a wedge of yellow cheese on the table next to it",
+    "s4": "still life, top-down flat lay of a beige knitted wool cardigan twisted into a rope spiral on a "
+          "wooden kitchen table, a wedge of yellow cheese next to it, nobody, slowly rotating",
     # « Étape deux : cardigan sur la tête, et tu fixes ton chien droit dans les genoux. »
     "s5": "a man sitting cross-legged on a living room floor with a beige knitted cardigan draped over his head, "
           "staring seriously at a golden retriever dog sitting in front of him, side view",
