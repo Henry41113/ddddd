@@ -35,6 +35,10 @@ françaises.
 La page est republiée automatiquement par GitHub Actions (`.github/workflows/pages.yml`) à chaque
 modification de l'interface.
 
+### Autre hébergement du mode autonome : Vercel
+
+`vercel.json` est fourni : importe le dépôt sur vercel.com (New Project) et valide, sans réglage.
+
 ### Mode complet hébergé : un clic sur Render
 
 [![Déployer sur Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Henry41113/ddddd)
