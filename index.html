@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0d0f">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="OSINT//FR">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="referrer" content="no-referrer">
+  <title>OSINT//FR</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="static/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="static/app.css">
+</head>
+<body class="no-scan">
+  <canvas id="matrix" aria-hidden="true"></canvas>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- Connexion (mode serveur) -->
+  <section id="login" class="login" hidden>
+    <div class="login-box">
+      <div class="brand"><span class="brand-mark"><svg class="ic"><use href="static/icons.svg#i-radar"/></svg></span><span>OSINT<span class="sl">//</span>FR</span></div>
+      <h1>Connexion</h1>
+      <p>Saisis le jeton d'accès affiché au démarrage du serveur, ou scanne son QR code.</p>
+      <form id="login-form" autocomplete="off">
+        <label for="login-token">Jeton d'accès</label>
+        <input id="login-token" type="password" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+        <button class="btn btn-primary" type="submit">Se connecter</button>
+        <p id="login-error" class="err" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark"><svg class="ic"><use href="static/icons.svg#i-radar"/></svg></span><span>OSINT<span class="sl">//</span>FR</span></div>
+      <div class="netstat" aria-live="polite">
+        <span id="net-dot" class="dot"></span>
+        <span id="net-label">…</span>
+        <span class="faint" aria-hidden="true">·</span>
+        <span id="clock" class="faint"></span>
+      </div>
+    </header>
+
+    <!-- ======================= RECHERCHE ======================= -->
+    <main id="view-search" class="view active" aria-label="Recherche">
+      <form id="search-form" class="search" role="search" autocomplete="off">
+        <svg class="ic"><use href="static/icons.svg#i-search"/></svg>
+        <input id="q" type="search" placeholder="Nom, SIREN, e-mail, téléphone, pseudo, domaine…" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Cible de la recherche">
+        <button id="btn-clear" class="clear" type="button" aria-label="Effacer" hidden><svg class="ic ic-sm"><use href="static/icons.svg#i-x"/></svg></button>
+        <button id="btn-run" class="btn btn-primary go" type="submit" aria-label="Lancer la recherche"><svg class="ic"><use href="static/icons.svg#i-arrow-right"/></svg></button>
+      </form>
+      <div id="detect" class="detect" aria-live="polite"></div>
+      <div id="chips" class="types" role="radiogroup" aria-label="Type de cible"></div>
+
+      <details id="adv" class="adv">
+        <summary><svg class="ic ic-sm"><use href="static/icons.svg#i-sliders-horizontal"/></svg>Recherche avancée <span class="faint">·</span> <span id="zone-label">France entière</span><svg class="ic ic-sm chev"><use href="static/icons.svg#i-chevron-down"/></svg></summary>
+        <div class="adv-body">
+          <label class="field" style="padding:8px 0 0">
+            <span class="small muted">Zone géographique</span>
+            <select id="adv-dep"></select>
+          </label>
+          <label class="field server-only" style="padding:0">
+            <span class="small muted">Périmètre du scan de pseudo (maigret)</span>
+            <select id="adv-scope"></select>
+          </label>
+          <p class="hint">La zone filtre les entreprises, les dirigeants et les adresses. Le type de cible se force avec les filtres ci-dessus.</p>
+        </div>
+      </details>
+
+      <nav id="trail" class="trail" aria-label="Piste d'enquête" hidden></nav>
+
+      <section id="results" class="results">
+        <div id="welcome" class="welcome">
+          <div id="mode-note" class="notice" hidden>
+            <svg class="ic"><use href="static/icons.svg#i-info"/></svg>
+            <div><b>Mode autonome.</b> Les recherches s'exécutent dans ce navigateur, sans serveur. Le scan complet des pseudos (maigret, plus de 3 000 sites) et des e-mails (holehe) demande le mode serveur.</div>
+          </div>
+
+          <div class="sh"><h2>Recherches récentes</h2><button id="recent-all" class="act" type="button" hidden>Tout l'historique <svg class="ic ic-xs"><use href="static/icons.svg#i-chevron-right"/></svg></button></div>
+          <div id="recent-list" class="list"></div>
+
+          <div class="sh"><h2>Sources par type de cible</h2></div>
+          <dl class="list coverage">
+            <div><dt><svg class="ic"><use href="static/icons.svg#i-building-2"/></svg>Entreprise</dt><dd>INSEE SIRENE, RNE (dirigeants, établissements, finances), BODACC</dd></div>
+            <div><dt><svg class="ic"><use href="static/icons.svg#i-user"/></svg>Personne</dt><dd>Mandats sociaux (RNE), annonces BODACC, recherches web</dd></div>
+            <div><dt><svg class="ic"><use href="static/icons.svg#i-map-pin"/></svg>Adresse</dt><dd>Base Adresse Nationale, commune, cadastre, entreprises voisines</dd></div>
+            <div><dt><svg class="ic"><use href="static/icons.svg#i-at-sign"/></svg>Pseudo</dt><dd>maigret : plus de 3 000 sites, dont 340 français</dd></div>
+            <div><dt><svg class="ic"><use href="static/icons.svg#i-mail"/></svg>E-mail</dt><dd>holehe (plus de 110 sites), Gravatar, MX, fournisseur</dd></div>
+            <div><dt><svg class="ic"><use href="static/icons.svg#i-phone"/></svg>Téléphone</dt><dd>Plan de numérotation ARCEP, opérateur d'origine, démarchage</dd></div>
+            <div><dt><svg class="ic"><use href="static/icons.svg#i-globe"/></svg>Domaine</dt><dd>RDAP AFNIC, DNS, sous-domaines (crt.sh)</dd></div>
+            <div><dt><svg class="ic"><use href="static/icons.svg#i-server"/></svg>Adresse IP</dt><dd>Géolocalisation, ASN, RDAP RIPE, DNS inverse</dd></div>
+          </dl>
+        </div>
+
+        <div id="run-head" class="run-head" hidden>
+          <div class="run-row">
+            <div style="min-width:0">
+              <div id="run-kind" class="run-kind">—</div>
+              <h1 id="run-query" class="run-q"></h1>
+            </div>
+            <div class="run-meta">
+              <span id="run-time"></span>
+              <button id="btn-stop" class="btn btn-sm btn-danger" type="button" hidden><svg class="ic"><use href="static/icons.svg#i-square"/></svg>Arrêter</button>
+            </div>
+          </div>
+          <div id="progress" hidden>
+            <div class="bar"><i id="progress-fill"></i></div>
+            <div id="progress-text" class="progress-text"></div>
+          </div>
+        </div>
+
+        <div id="sources-panel" hidden>
+          <div class="sh"><h2>Sources interrogées</h2><span id="sources-count" class="count"></span></div>
+          <div id="sources-list" class="list srcp"></div>
+        </div>
+
+        <div id="hits" hidden>
+          <div class="sh"><h2 id="hits-src">Comptes détectés</h2><span id="hits-count" class="count"></span></div>
+          <div class="list"><ul id="hits-list" class="hits-list"></ul></div>
+        </div>
+
+        <div id="cards" class="cards"></div>
+
+        <details id="log-box" class="log-box" hidden>
+          <summary><svg class="ic ic-sm"><use href="static/icons.svg#i-file-text"/></svg>Journal technique <span id="log-count" class="faint">0</span><svg class="ic ic-sm chev"><use href="static/icons.svg#i-chevron-down"/></svg></summary>
+          <ol id="log" class="log"></ol>
+        </details>
+      </section>
+    </main>
+
+    <!-- ======================= DOSSIER ======================= -->
+    <main id="view-dossier" class="view" aria-label="Dossier">
+      <div class="page-h">
+        <div>
+          <h1>Dossier</h1>
+          <p class="no-print">Éléments épinglés pendant l'enquête, avec leur provenance.</p>
+          <p id="print-head" class="print-only"></p>
+        </div>
+      </div>
+      <div class="toolbar no-print" id="dossier-tools">
+        <button id="dossier-share" class="btn btn-sm" type="button"><svg class="ic"><use href="static/icons.svg#i-share"/></svg>Partager</button>
+        <button id="dossier-print" class="btn btn-sm" type="button"><svg class="ic"><use href="static/icons.svg#i-file-down"/></svg>PDF</button>
+        <button id="dossier-md" class="btn btn-sm" type="button"><svg class="ic"><use href="static/icons.svg#i-copy"/></svg>Markdown</button>
+        <button id="dossier-json" class="btn btn-sm" type="button"><svg class="ic"><use href="static/icons.svg#i-file-json"/></svg>JSON</button>
+        <button id="dossier-clear" class="btn btn-sm btn-danger" type="button"><svg class="ic"><use href="static/icons.svg#i-trash-2"/></svg>Vider</button>
+      </div>
+
+      <div id="dossier-empty" class="list" style="margin-top:16px" hidden>
+        <div class="empty"><svg class="ic"><use href="static/icons.svg#i-pin"/></svg>Le dossier est vide.<br>Épingle une fiche de résultat avec <svg class="ic ic-xs" style="display:inline;margin:0;vertical-align:-2px"><use href="static/icons.svg#i-pin"/></svg> pour la conserver ici avec sa source et sa date de collecte.</div>
+      </div>
+
+      <div id="dossier-body">
+        <div id="dossier-stats" class="stats" style="margin-top:16px"></div>
+
+        <div class="sh"><h2>Relations</h2><span id="dossier-rel-count" class="count"></span></div>
+        <div id="dossier-graph" class="list"></div>
+
+        <div class="sh"><h2>Chronologie</h2></div>
+        <div id="dossier-timeline" class="list"></div>
+
+        <div class="sh"><h2>Éléments et preuves</h2><span id="dossier-items-count" class="count"></span></div>
+        <div id="dossier-cards" class="recs"></div>
+      </div>
+    </main>
+
+    <!-- ======================= HISTORIQUE ======================= -->
+    <main id="view-history" class="view" aria-label="Historique">
+      <div class="page-h">
+        <div><h1>Historique</h1><p>Recherches enregistrées sur cet appareil.</p></div>
+        <button id="history-clear" class="btn btn-sm btn-danger" type="button"><svg class="ic"><use href="static/icons.svg#i-trash-2"/></svg>Effacer</button>
+      </div>
+      <label class="filter"><svg class="ic"><use href="static/icons.svg#i-list-filter"/></svg><input id="history-filter" type="search" placeholder="Filtrer l'historique" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Filtrer l'historique"></label>
+      <div id="history-list" class="list"></div>
+    </main>
+
+    <!-- ======================= RÉGLAGES ======================= -->
+    <main id="view-settings" class="view" aria-label="Réglages">
+      <div class="page-h"><div><h1>Réglages</h1><p>Enregistrés sur cet appareil.</p></div></div>
+
+      <div class="sh" style="margin-top:8px"><h2>Recherche</h2></div>
+      <div class="group">
+        <label class="field">
+          <span>Zone de recherche</span>
+          <select id="set-dep"></select>
+          <small>France entière ou un département : filtre les entreprises, les dirigeants et les adresses.</small>
+        </label>
+        <label class="field server-only">
+          <span>Périmètre pseudo (maigret)</span>
+          <select id="set-scope"></select>
+        </label>
+        <label class="field server-only">
+          <span>Délai par site : <b id="set-timeout-val">8</b> s</span>
+          <input id="set-timeout" type="range" min="3" max="20" step="1" value="8">
+        </label>
+        <label class="field switch">
+          <span>Garder l'écran allumé pendant une recherche</span>
+          <input id="set-wake" type="checkbox" switch>
+        </label>
+      </div>
+
+      <div class="sh"><h2>Affichage</h2></div>
+      <div class="group">
+        <label class="field switch">
+          <span>Pluie matricielle en arrière-plan</span>
+          <input id="set-matrix" type="checkbox" switch>
+        </label>
+        <label class="field switch">
+          <span>Lignes de balayage CRT</span>
+          <input id="set-scan" type="checkbox" switch>
+        </label>
+      </div>
+
+      <div class="server-only" style="margin-top:16px">
+        <button id="btn-logout" class="btn btn-danger" type="button" style="width:100%"><svg class="ic"><use href="static/icons.svg#i-log-out"/></svg>Se déconnecter</button>
+      </div>
+
+      <div class="about">
+        <p><b class="muted">OSINT//FR</b> <span id="about-version"></span></p>
+        <p>Pseudo : <a href="https://github.com/soxoj/maigret" target="_blank" rel="noopener">soxoj/maigret</a> (MIT) · e-mail : <a href="https://github.com/megadose/holehe" target="_blank" rel="noopener">megadose/holehe</a> (GPLv3) · données publiques : INSEE, RNE, BODACC, IGN/BAN, AFNIC, RIPE · icônes <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> (ISC).</p>
+        <p class="legal">Usage légal uniquement. Données personnelles : respecte le RGPD et la loi Informatique et Libertés. La collecte déloyale de données est un délit (art. 226-18 du Code pénal).</p>
+      </div>
+    </main>
+
+    <nav class="tabbar" aria-label="Navigation">
+      <button class="tab active" data-view="search" type="button"><svg class="ic"><use href="static/icons.svg#i-search"/></svg><span>Recherche</span></button>
+      <button class="tab" data-view="dossier" type="button"><svg class="ic"><use href="static/icons.svg#i-folder-open"/></svg><span>Dossier</span><b id="dossier-count" class="count" hidden>0</b></button>
+      <button class="tab" data-view="history" type="button"><svg class="ic"><use href="static/icons.svg#i-history"/></svg><span>Historique</span></button>
+      <button class="tab" data-view="settings" type="button"><svg class="ic"><use href="static/icons.svg#i-settings-2"/></svg><span>Réglages</span></button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="static/engine.js" defer></script>
+  <script src="static/app.js" defer></script>
+</body>
+</html>
