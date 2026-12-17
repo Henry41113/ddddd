@@ -48,6 +48,8 @@ région Francfort). Le **jeton d'accès** est généré automatiquement ; tu le 
 osint-fr → Environment → `OSINT_TOKEN`. La formule gratuite met le service en veille après 15 minutes
 d'inactivité : la première ouverture prend alors environ une minute.
 
+Plan de développement (cases à cocher) : [ROADMAP.md](ROADMAP.md).
+
 ## Ce que ça cherche
 
 | Saisie (détection auto) | Sources interrogées |
