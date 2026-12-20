@@ -302,3 +302,4 @@ async def run_ip(ip: str, opts: dict, emit: Emit) -> None:
     for r in await asyncio.gather(geo(), rdap(), ptr(), return_exceptions=True):
         if isinstance(r, Exception):
             await emit(log("ip", f"{type(r).__name__}: {r}", "err"))
+    await emit(dorks.for_ip(ip))

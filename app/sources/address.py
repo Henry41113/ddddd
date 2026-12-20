@@ -6,7 +6,7 @@ import json
 
 from .. import net
 from ..events import Emit, card, link, log, pivot
-from . import company
+from . import company, dorks
 
 GEOCODE = "https://data.geopf.fr/geocodage/search"
 GEO_API = "https://geo.api.gouv.fr"
@@ -138,3 +138,7 @@ async def run(query: str, opts: dict, emit: Emit) -> None:
     for res in await asyncio.gather(*tasks, return_exceptions=True):
         if isinstance(res, Exception):
             await emit(log("address", f"{type(res).__name__}: {res}", "err"))
+    if p.get("type") in ("housenumber", "street"):
+        dk = dorks.for_address(p.get("name") or "", p.get("city") or "", p.get("postcode") or "")
+        if dk:
+            await emit(dk)

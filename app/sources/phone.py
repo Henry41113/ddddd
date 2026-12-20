@@ -127,4 +127,4 @@ async def run(value: str, opts: dict, emit: Emit) -> None:
     if n.country_code == 33:
         await emit(dorks.for_phone(national))
     else:
-        await emit(dorks.for_username(e164))
+        await emit(dorks.for_phone_intl(e164))

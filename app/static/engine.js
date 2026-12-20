@@ -102,62 +102,166 @@
   const euros = v => (Number.isFinite(+v) && v !== null ? Math.round(+v).toLocaleString('fr-FR') + ' €' : null);
   const gq = encodeURIComponent;
 
-  /* ------------------------------------------------------------ dorks */
-  const google = q => `https://www.google.com/search?q=${gq(q)}&gl=fr&hl=fr&cr=countryFR`;
-  const bing = q => `https://www.bing.com/search?q=${gq(q)}&cc=FR&setlang=fr`;
-  const ddg = q => `https://duckduckgo.com/?q=${gq(q)}&kl=fr-fr`;
-  function dorkCard(title, dorks) {
-    return card('dorks', 'Dorks (moteurs de recherche, zone FR)', title, {
-      level: 'dim',
-      items: dorks.map(([label, q]) => ({ label, value: q, links: [link('Google', google(q)), link('Bing', bing(q)), link('DDG', ddg(q))] })),
-    });
-  }
+  /* ------------------------------------------------------------ dorks
+     Mêmes requêtes que app/sources/dorks.py (parité vérifiée par tests/test_dorks.py). */
+  const SRC_DORKS = 'Dorks (moteurs de recherche, zone FR)';
+  const ENGINES = {
+    Google: q => `https://www.google.com/search?q=${gq(q)}&gl=fr&hl=fr&cr=countryFR`,
+    Bing: q => `https://www.bing.com/search?q=${gq(q)}&cc=FR&setlang=fr`,
+    DDG: q => `https://duckduckgo.com/?q=${gq(q)}&kl=fr-fr`,
+    Qwant: q => `https://www.qwant.com/?q=${gq(q)}&l=fr&locale=fr_FR`,
+  };
+  const ALL_ENGINES = Object.keys(ENGINES);
+  const dclean = s => String(s ?? '').replace(/"/g, ' ').replace(/\s+/g, ' ').trim();
+  const quoted = s => `"${dclean(s)}"`;
+  const anyOf = values => { const v = [...new Set(values.filter(x => dclean(x)).map(quoted))]; return v.length === 1 ? v[0] : `(${v.join(' OR ')})`; };
+  const sites = (...d) => `(${d.map(x => `site:${x}`).join(' OR ')})`;
+  const PASTES = sites('pastebin.com', 'rentry.co', 'justpaste.it', 'controlc.com');
+  const PRESSE = sites('ouest-france.fr', 'sudouest.fr', 'ladepeche.fr', 'leparisien.fr', 'lavoixdunord.fr', 'leprogres.fr', 'ledauphine.com', 'letelegramme.fr', 'nicematin.com', 'dna.fr');
+  const REGISTRES = sites('societe.com', 'pappers.fr', 'infogreffe.fr', 'verif.com', 'annuaire-entreprises.data.gouv.fr');
+  const WEBMAILS_FR = '("@gmail.com" OR "@hotmail.fr" OR "@outlook.fr" OR "@orange.fr" OR "@free.fr" OR "@yahoo.fr")';
+  const DEPARTEMENTS = { "01": "Ain", "02": "Aisne", "03": "Allier", "04": "Alpes-de-Haute-Provence", "05": "Hautes-Alpes", "06": "Alpes-Maritimes", "07": "Ardèche", "08": "Ardennes", "09": "Ariège", "10": "Aube", "11": "Aude", "12": "Aveyron", "13": "Bouches-du-Rhône", "14": "Calvados", "15": "Cantal", "16": "Charente", "17": "Charente-Maritime", "18": "Cher", "19": "Corrèze", "2A": "Corse-du-Sud", "2B": "Haute-Corse", "21": "Côte-d'Or", "22": "Côtes-d'Armor", "23": "Creuse", "24": "Dordogne", "25": "Doubs", "26": "Drôme", "27": "Eure", "28": "Eure-et-Loir", "29": "Finistère", "30": "Gard", "31": "Haute-Garonne", "32": "Gers", "33": "Gironde", "34": "Hérault", "35": "Ille-et-Vilaine", "36": "Indre", "37": "Indre-et-Loire", "38": "Isère", "39": "Jura", "40": "Landes", "41": "Loir-et-Cher", "42": "Loire", "43": "Haute-Loire", "44": "Loire-Atlantique", "45": "Loiret", "46": "Lot", "47": "Lot-et-Garonne", "48": "Lozère", "49": "Maine-et-Loire", "50": "Manche", "51": "Marne", "52": "Haute-Marne", "53": "Mayenne", "54": "Meurthe-et-Moselle", "55": "Meuse", "56": "Morbihan", "57": "Moselle", "58": "Nièvre", "59": "Nord", "60": "Oise", "61": "Orne", "62": "Pas-de-Calais", "63": "Puy-de-Dôme", "64": "Pyrénées-Atlantiques", "65": "Hautes-Pyrénées", "66": "Pyrénées-Orientales", "67": "Bas-Rhin", "68": "Haut-Rhin", "69": "Rhône", "70": "Haute-Saône", "71": "Saône-et-Loire", "72": "Sarthe", "73": "Savoie", "74": "Haute-Savoie", "75": "Paris", "76": "Seine-Maritime", "77": "Seine-et-Marne", "78": "Yvelines", "79": "Deux-Sèvres", "80": "Somme", "81": "Tarn", "82": "Tarn-et-Garonne", "83": "Var", "84": "Vaucluse", "85": "Vendée", "86": "Vienne", "87": "Haute-Vienne", "88": "Vosges", "89": "Yonne", "90": "Territoire de Belfort", "91": "Essonne", "92": "Hauts-de-Seine", "93": "Seine-Saint-Denis", "94": "Val-de-Marne", "95": "Val-d'Oise", "971": "Guadeloupe", "972": "Martinique", "973": "Guyane", "974": "La Réunion", "976": "Mayotte" };
+  const dork = (label, q, engines = ALL_ENGINES) => ({ label, value: q, links: engines.map(e => link(e, ENGINES[e](q))) });
+  const dorkCard = (title, items) => card('dorks', SRC_DORKS, title, { level: 'dim', items });
+  const zoneDork = (target, dep) => { const code = dclean(dep).toUpperCase(), nom = DEPARTEMENTS[code]; return nom ? [dork(`Zone : ${nom} (${code})`, `${target} "${nom}"`)] : []; };
+  const swapName = n => { const w = dclean(n).split(' '); return w.length >= 2 ? [w[w.length - 1], ...w.slice(0, -1)].join(' ') : dclean(n); };
+  const tvaNumber = siren => `FR${String((12 + 3 * (Number(BigInt(siren) % 97n))) % 97).padStart(2, '0')}${siren}`;
   const DORKS = {
-    username: u => dorkCard(`Recherches web : ${u}`, [
-      ['Mention exacte', `"${u}"`],
-      ['Réseaux sociaux', `"${u}" (site:instagram.com OR site:tiktok.com OR site:x.com OR site:facebook.com)`],
-      ['Forums FR', `"${u}" (site:jeuxvideo.com OR site:forum.hardware.fr OR site:reddit.com/r/france)`],
-      ['Pastes / fuites publiques', `"${u}" (site:pastebin.com OR site:ghostbin.com OR site:rentry.co)`],
-      ['Code', `"${u}" (site:github.com OR site:gitlab.com)`],
-    ]),
-    email: e => { const [l, d] = e.split('@'); return dorkCard(`Recherches web : ${e}`, [
-      ['Mention exacte', `"${e}"`],
-      ['Documents (PDF, DOC, XLS)', `"${e}" (filetype:pdf OR filetype:doc OR filetype:xls OR filetype:xlsx)`],
-      ['Sites .fr', `"${e}" site:.fr`],
-      ['Pastes', `"${e}" (site:pastebin.com OR site:rentry.co)`],
-      ['Identifiant (partie locale)', `"${l}" -"${d}"`],
-    ]); },
-    phone: n => {
-      const v = phoneVariants(n), any = v.map(x => `"${x}"`).join(' OR ');
-      return dorkCard(`Recherches web : ${v[1] || n}`, [
-        ['Toutes écritures', any],
-        ['Annonces (Leboncoin, etc.)', `(${any}) (site:leboncoin.fr OR site:paruvendu.fr)`],
-        ['Signalements arnaque / spam', `(${any}) (arnaque OR spam OR démarchage)`],
-        ['Annuaires & PDF', `(${any}) (filetype:pdf OR site:pagesjaunes.fr)`],
+    username: raw => {
+      const u = dclean(raw).replace(/^@+/, ''), U = quoted(u);
+      return dorkCard(`Recherches web : ${u}`, [
+        dork('Mention exacte', U),
+        dork('Profils sur les réseaux sociaux', `${U} ` + sites('instagram.com', 'tiktok.com', 'x.com', 'facebook.com', 'youtube.com', 'twitch.tv', 'snapchat.com')),
+        dork("Pseudo dans l'adresse d'une page", `inurl:"${u}"`),
+        dork('Forums et communautés FR', `${U} ` + sites('jeuxvideo.com', 'forum.hardware.fr', 'reddit.com', 'commentcamarche.net', 'doctissimo.fr')),
+        dork('Jeux vidéo', `${U} ` + sites('steamcommunity.com', 'chess.com', 'lichess.org', 'speedrun.com')),
+        dork('Code et technique', `${U} ` + sites('github.com', 'gitlab.com', 'stackoverflow.com', 'npmjs.com')),
+        dork('Pastes publics', `${U} ${PASTES}`),
+        dork('Adresse e-mail associée', `${U} ${WEBMAILS_FR}`),
       ]);
     },
-    person: n => dorkCard(`Recherches web : ${n}`, [
-      ['Mention exacte FR', `"${n}" site:.fr`],
-      ['LinkedIn (profils FR)', `"${n}" site:fr.linkedin.com/in`],
-      ['Registres & entreprises', `"${n}" (site:societe.com OR site:pappers.fr OR site:verif.com OR site:infogreffe.fr)`],
-      ['Presse régionale', `"${n}" (site:ouest-france.fr OR site:leparisien.fr OR site:ladepeche.fr OR site:lavoixdunord.fr OR site:leprogres.fr)`],
-      ['Documents publics (PDF)', `"${n}" filetype:pdf site:.fr`],
-      ['Journal officiel / annonces', `"${n}" (site:journal-officiel.gouv.fr OR site:bodacc.fr)`],
-    ]),
-    company: n => dorkCard(`Recherches web : ${n}`, [
-      ['Fiches entreprise', `"${n}" (site:societe.com OR site:pappers.fr OR site:infogreffe.fr OR site:verif.com)`],
-      ['Avis clients', `"${n}" (avis OR arnaque OR litige)`],
-      ["Offres d'emploi", `"${n}" (site:welcometothejungle.com OR site:indeed.fr OR site:fr.linkedin.com/jobs)`],
-      ['Documents (PDF)', `"${n}" filetype:pdf`],
-      ['Presse', `"${n}" (site:lesechos.fr OR site:usine-digitale.fr OR site:bfmtv.com)`],
-    ]),
-    domain: d => dorkCard(`Recherches web : ${d}`, [
-      ['Pages indexées', `site:${d}`],
-      ['Sous-domaines', `site:*.${d} -site:www.${d}`],
-      ['Documents exposés', `site:${d} (filetype:pdf OR filetype:docx OR filetype:xlsx OR filetype:csv)`],
-      ['Pages de connexion', `site:${d} (inurl:login OR inurl:admin OR intitle:connexion)`],
-      ['Mentions externes', `"${d}" -site:${d}`],
-    ]),
+    email: (raw, webmail = true) => {
+      const e = dclean(raw).toLowerCase(), at = e.indexOf('@');
+      const local = at >= 0 ? e.slice(0, at) : e, domain = at >= 0 ? e.slice(at + 1) : '';
+      const dot = domain.lastIndexOf('.'), host = dot >= 0 ? domain.slice(0, dot) : '', tld = dot >= 0 ? domain.slice(dot + 1) : domain;
+      const E = quoted(e);
+      const items = [
+        dork('Mention exacte', E),
+        dork('Écritures masquées (anti-spam)', anyOf([`${local} at ${domain}`, `${local} [at] ${domain}`, `${local} at ${host} dot ${tld}`])),
+        dork('Documents (PDF, Word, Excel)', `${E} (filetype:pdf OR filetype:doc OR filetype:docx OR filetype:xls OR filetype:xlsx OR filetype:csv)`),
+        dork('Profils et réseaux', `${E} ` + sites('linkedin.com', 'facebook.com', 'x.com', 'github.com')),
+        dork('Sites français', `${E} site:.fr`),
+        dork('Pastes publics', `${E} ${PASTES}`),
+      ];
+      if (local.length >= 4) items.push(dork('Même identifiant ailleurs', `"${local}" -"${domain}"`));
+      if (!webmail) {
+        items.push(dork('Identifiant sur le site du domaine', `site:${domain} "${local}"`));
+        items.push(dork('Autres adresses du domaine', `"@${domain}" -${E}`));
+      }
+      return dorkCard(`Recherches web : ${e}`, items);
+    },
+    phone: n => {
+      const v = phoneVariants(n), every = anyOf(v);
+      // 3 écritures les plus courantes : les requêtes combinées restent sous la limite de 32 mots de Google
+      const core = anyOf(v.length > 2 ? [v[1], v[0], v[2]] : v);
+      return dorkCard(`Recherches web : ${v.length > 1 ? v[1] : n}`, [
+        dork('Toutes écritures', every),
+        dork('Annuaires', `${core} ` + sites('pagesjaunes.fr', '118712.fr', 'annuaire.118000.fr', 'annu.com')),
+        dork('Signalements spam / arnaque', `${core} (site:tellows.fr OR site:doisjerepondre.fr OR site:numeroinconnu.fr OR arnaque OR démarchage)`),
+        dork('Petites annonces', `${core} ` + sites('leboncoin.fr', 'paruvendu.fr', 'lacentrale.fr', 'pap.fr')),
+        dork('Sites professionnels', `${core} ("mentions légales" OR "nous contacter" OR siret)`),
+        dork('Réseaux sociaux', `${core} ` + sites('facebook.com', 'instagram.com', 'x.com', 'linkedin.com')),
+        dork('Documents (PDF, Excel)', `${core} (filetype:pdf OR filetype:xls OR filetype:xlsx)`),
+      ]);
+    },
+    phoneIntl: e164 => {
+      const digits = e164.replace(/^\++/, ''), every = anyOf([`+${digits}`, `00${digits}`, digits]);
+      return dorkCard(`Recherches web : +${digits}`, [
+        dork('Toutes écritures', every),
+        dork('Signalements spam / arnaque', `${every} (spam OR scam OR arnaque OR site:tellows.fr)`),
+        dork('Réseaux sociaux', `${every} ` + sites('facebook.com', 'instagram.com', 'x.com', 'linkedin.com')),
+        dork('Documents (PDF)', `${every} filetype:pdf`),
+      ]);
+    },
+    person: (raw, dep) => {
+      const name = dclean(raw), N = anyOf([name, swapName(name)]);
+      return dorkCard(`Recherches web : ${name}`, [
+        dork('Mention exacte (deux ordres)', N),
+        dork('LinkedIn', `${N} site:linkedin.com/in`),
+        dork('Réseaux sociaux', `${N} ` + sites('facebook.com', 'instagram.com', 'x.com', 'tiktok.com')),
+        dork("Anciens élèves (Copains d'avant)", `${N} site:copainsdavant.linternaute.com`),
+        dork('Registres et entreprises', `${N} ${REGISTRES}`),
+        dork('Presse régionale', `${N} ${PRESSE}`),
+        dork('Journal officiel et annonces', `${N} ` + sites('journal-officiel.gouv.fr', 'bodacc.fr', 'legifrance.gouv.fr')),
+        dork('Généalogie et avis de décès', `${N} ` + sites('geneanet.org', 'libramemoria.com', 'avis-de-deces.net')),
+        dork('Documents (PDF)', `${N} filetype:pdf`),
+        ...zoneDork(N, dep),
+      ]);
+    },
+    company: (raw, dep) => {
+      const name = dclean(raw), N = quoted(name);
+      return dorkCard(`Recherches web : ${name}`, [
+        dork('Fiches entreprise', `${N} ${REGISTRES}`),
+        dork('Site officiel et mentions légales', `${N} ("mentions légales" OR RCS OR SIRET)`),
+        dork('Avis clients', `${N} (site:trustpilot.com OR site:avis-verifies.com OR site:pagesjaunes.fr OR avis)`),
+        dork('Litiges et signalements', `${N} (arnaque OR escroquerie OR litige OR "mise en demeure" OR plainte)`),
+        dork('Procédures collectives', `${N} ("redressement judiciaire" OR "liquidation judiciaire" OR "procédure de sauvegarde")`),
+        dork('Marchés publics', `${N} ` + sites('boamp.fr', 'marches-publics.gouv.fr', 'francemarches.com')),
+        dork('Réseaux et recrutement', `${N} ` + sites('linkedin.com/company', 'welcometothejungle.com', 'indeed.fr')),
+        dork('Presse économique', `${N} ` + sites('lesechos.fr', 'latribune.fr', 'challenges.fr', 'usine-digitale.fr', 'journaldunet.com', 'bfmtv.com')),
+        dork('Documents (PDF, présentations)', `${N} (filetype:pdf OR filetype:ppt OR filetype:pptx)`),
+        ...zoneDork(N, dep),
+      ]);
+    },
+    siren: value => {
+      const digits = String(value).replace(/\D/g, ''), siren = digits.slice(0, 9);
+      const spaced = `${siren.slice(0, 3)} ${siren.slice(3, 6)} ${siren.slice(6)}`;
+      const S = anyOf([siren, spaced, ...(digits.length === 14 ? [digits] : [])]), tva = tvaNumber(siren);
+      return dorkCard(`Recherches web : SIREN ${spaced}`, [
+        dork('Numéro dans les pages', S),
+        dork(`TVA intracommunautaire (${tva})`, quoted(tva)),
+        dork('Mentions légales, factures, CGV', `${S} ("mentions légales" OR facture OR devis OR CGV)`),
+        dork('Marchés publics', `${S} ` + sites('boamp.fr', 'marches-publics.gouv.fr', 'data.gouv.fr')),
+        dork('Annonces et décisions officielles', `${S} ` + sites('bodacc.fr', 'journal-officiel.gouv.fr', 'legifrance.gouv.fr')),
+        dork('Documents (PDF)', `${S} filetype:pdf`),
+      ]);
+    },
+    address: (rawStreet, rawCity, postcode = '') => {
+      const street = dclean(rawStreet), city = dclean(rawCity);
+      if (!street || !city || street.toLowerCase() === city.toLowerCase()) return null;
+      const A = `${quoted(street)} ${quoted(city)}`;
+      return dorkCard(`Recherches web : ${street}, ${city}`, [
+        dork('Adresse exacte', `${quoted(street)} ${postcode ? anyOf([postcode, city]) : quoted(city)}`),
+        dork('Annonces immobilières', `${A} ` + sites('leboncoin.fr', 'seloger.com', 'pap.fr', 'bienici.com', 'logic-immo.com')),
+        dork('Entreprises à cette adresse', `${A} ` + sites('societe.com', 'pappers.fr', 'verif.com', 'pagesjaunes.fr')),
+        dork('Urbanisme et délibérations (PDF)', `${A} (permis OR "conseil municipal" OR arrêté) filetype:pdf`),
+        dork('Presse locale', `${A} ${PRESSE}`),
+      ]);
+    },
+    ip: ip => {
+      const I = quoted(ip);
+      return dorkCard(`Recherches web : ${ip}`, [
+        dork('Mention exacte', I),
+        dork('Sites hébergés sur cette IP (Bing)', `ip:${ip}`, ['Bing']),
+        dork('Listes noires et signalements', `${I} (site:abuseipdb.com OR site:talosintelligence.com OR site:spamhaus.org OR spam OR abuse)`),
+        dork('Journaux et pastes', `${I} (site:pastebin.com OR site:github.com OR filetype:log OR filetype:txt)`),
+      ]);
+    },
+    domain: raw => {
+      const d = dclean(raw).toLowerCase(), D = quoted(d);
+      return dorkCard(`Recherches web : ${d}`, [
+        dork('Pages indexées', `site:${d}`),
+        dork('Sous-domaines', `site:*.${d} -site:www.${d}`),
+        dork('Documents publiés', `site:${d} (filetype:pdf OR filetype:doc OR filetype:docx OR filetype:xls OR filetype:xlsx OR filetype:csv OR filetype:ppt)`),
+        dork('Pages de connexion', `site:${d} (inurl:login OR inurl:admin OR inurl:connexion OR intitle:connexion)`),
+        dork('Répertoires ouverts', `site:${d} intitle:"index of"`),
+        dork('Adresses e-mail du domaine', `"@${d}" -site:${d}`),
+        dork('Mentions externes', `${D} -site:${d}`),
+        dork('Avis et signalements', `${D} (arnaque OR escroquerie OR avis OR phishing)`),
+        dork('Code et dépôts', `${D} ` + sites('github.com', 'gitlab.com', 'bitbucket.org')),
+        dork('Pastes publics', `${D} ${PASTES}`),
+      ]);
+    },
   };
 
   /* ------------------------------------------------------------ entreprises */
@@ -365,6 +469,7 @@
       level: score > 0.6 ? 'ok' : 'warn',
     }));
     await Promise.allSettled([p.citycode ? commune(p.citycode, emit) : null, cadastre(lat, lon, emit), nearPoint(lat, lon, emit).catch(e => emit(log('address', e.message, 'err')))]);
+    if (p.type === 'housenumber' || p.type === 'street') { const dk = DORKS.address(p.name || '', p.city || '', p.postcode || ''); if (dk) emit(dk); }
   }
 
   /* ------------------------------------------------------------ domaines & IP */
@@ -493,6 +598,7 @@
     const res = await Promise.allSettled([geo(), rdap(), ptr()]);
     for (const r of res) if (r.status === 'rejected') emit(log('ip', String(r.reason?.message || r.reason), 'err'));
     if (res.every(r => r.status === 'rejected')) emit(card('ip', 'Erreur', 'Sources IP injoignables', { text: 'Vérifie la connexion puis relance.', level: 'err' }));
+    emit(DORKS.ip(ip));
   }
 
   /* ------------------------------------------------------------ e-mail */
@@ -547,7 +653,7 @@
     }));
     await gravatar(email, emit);
     emit(card('email', 'holehe', 'Scan des inscriptions : mode serveur requis', { level: 'dim', text: "La vérification d'inscription sur plus de 110 sites (holehe) ne peut pas tourner dans un navigateur. Elle est disponible dans le mode complet (serveur Render ou PC)." }));
-    emit(DORKS.email(email));
+    emit(DORKS.email(email, !!(provider || disposable)));
   }
 
   /* ------------------------------------------------------------ téléphone */
@@ -587,7 +693,7 @@
         links: [link('WhatsApp', `https://wa.me/${digits}`), link('Telegram', `https://t.me/${e164}`), link('Appeler', `tel:${e164}`)],
         text: "L'opérateur n'est pas disponible en mode autonome.",
       }));
-      emit(DORKS.username(e164));
+      emit(DORKS.phoneIntl(e164));
       return;
     }
     const valid = /^0[1-9]\d{8}$/.test(national), d1 = national[1];
@@ -682,9 +788,10 @@
   /* ------------------------------------------------------------ orchestrateur */
   const RUNNERS = {
     email: emailRun, phone: phoneRun, address, domain: domainRun, ip: ipRun, username: usernameRun,
-    siren: (q, o, e) => lookupSiren(q, o, e),
-    company: async (q, o, e) => { await searchCompany(q, o, e); e(DORKS.company(q)); },
-    person: async (q, o, e) => { await searchPerson(q, o, e); await bodaccText(q, e, 'person'); e(DORKS.person(q)); },
+    siren: async (q, o, e) => { e(DORKS.siren(q)); await lookupSiren(q, o, e); },
+    company: async (q, o, e) => { e(DORKS.company(q, o.dep)); await searchCompany(q, o, e); },
+    // dorks d'abord : hors réseau, ils restent disponibles si l'API publique ne répond pas
+    person: async (q, o, e) => { e(DORKS.person(q, o.dep)); await searchPerson(q, o, e); await bodaccText(q, e, 'person'); },
   };
   const SECONDARY = { company: (q, o, e) => searchCompany(q, o, e, 3) };
 
@@ -710,5 +817,5 @@
     emit({ type: 'done', elapsed: +((performance.now() - t0) / 1000).toFixed(1) });
   }
 
-  window.OsintEngine = { detect, run, TYPES, version: '1.1.0' };
+  window.OsintEngine = { detect, run, TYPES, dorks: DORKS, version: '1.2.0' };
 })();

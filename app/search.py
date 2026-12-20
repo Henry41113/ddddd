@@ -12,8 +12,9 @@ from .sources import address, company, domain, dorks, email, phone, username
 
 
 async def _company(q: str, opts: dict, emit: Emit) -> None:
+    # Les dorks d'abord : ils ne dépendent d'aucun réseau et restent utiles si l'API tombe
+    await emit(dorks.for_company(q, opts.get("dep")))
     await company.search_company(q, opts, emit)
-    await emit(dorks.for_company(q))
 
 
 async def _company_light(q: str, opts: dict, emit: Emit) -> None:
@@ -21,12 +22,13 @@ async def _company_light(q: str, opts: dict, emit: Emit) -> None:
 
 
 async def _person(q: str, opts: dict, emit: Emit) -> None:
+    await emit(dorks.for_person(q, opts.get("dep")))
     await company.search_person(q, opts, emit)
     await company.bodacc_fulltext(q, emit, module="person")
-    await emit(dorks.for_person(q))
 
 
 async def _siren(q: str, opts: dict, emit: Emit) -> None:
+    await emit(dorks.for_siren(q))
     await company.lookup_siren(q, opts, emit)
 
 

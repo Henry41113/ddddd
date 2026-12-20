@@ -238,4 +238,4 @@ async def run(email: str, opts: dict, emit: Emit) -> None:
     for r in await asyncio.gather(gravatar(email, emit), holehe_scan(email, emit), return_exceptions=True):
         if isinstance(r, Exception):
             await emit(log("email", f"{type(r).__name__}: {r}", "err"))
-    await emit(dorks.for_email(email))
+    await emit(dorks.for_email(email, webmail=bool(provider or disposable)))
