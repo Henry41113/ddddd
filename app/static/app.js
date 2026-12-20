@@ -145,9 +145,8 @@ const DEPARTEMENTS = [
 ];
 
 function loadSettings() {
-  const s = Object.assign({ scope: 'fr+top', timeout: 8, dep: '', matrix: false, scan: false, wake: true }, store.get('settings', {}));
-  // Nouvelle interface : effets rétro désactivés par défaut (toujours disponibles dans Réglages)
-  if (!(s.v >= 2)) { s.matrix = false; s.scan = false; s.v = 2; }
+  const s = Object.assign({ scope: 'fr+top', timeout: 8, dep: '', accent: 'emerald', compact: false, wake: true }, store.get('settings', {}));
+  delete s.matrix; delete s.scan; // anciens effets rétro, supprimés en v3
   return s;
 }
 
@@ -230,7 +229,6 @@ async function boot() {
   if (!boot.once) {
     applySettings();
     startClock();
-    Matrix.init();
     boot.once = true;
   }
 
@@ -988,9 +986,9 @@ function renderHistory() {
 function depLabel() { return state.settings.dep ? (DEPARTEMENTS.find(d => d.split(' ')[0] === state.settings.dep) || state.settings.dep) : 'France entière'; }
 
 function applySettings() {
-  document.body.classList.toggle('no-scan', !state.settings.scan);
+  document.documentElement.dataset.accent = state.settings.accent || 'emerald';
+  document.body.classList.toggle('compact', !!state.settings.compact);
   $('#zone-label').textContent = depLabel();
-  Matrix.toggle(state.settings.matrix);
 }
 
 function saveSettings() { store.set('settings', state.settings); applySettings(); }
@@ -1003,8 +1001,8 @@ function fillSettings() {
   for (const id of ['#set-scope', '#adv-scope']) { $(id).replaceChildren(...Object.entries(scopes).map(([k, v]) => h('option', { value: k, text: v }))); $(id).value = val; }
   $('#set-timeout').value = state.settings.timeout;
   $('#set-timeout-val').textContent = state.settings.timeout;
-  $('#set-matrix').checked = state.settings.matrix;
-  $('#set-scan').checked = state.settings.scan;
+  $$('input[name=accent]').forEach(r => { r.checked = r.value === (state.settings.accent || 'emerald'); });
+  $('#set-compact').checked = !!state.settings.compact;
   $('#set-wake').checked = state.settings.wake;
 }
 
@@ -1035,8 +1033,8 @@ function bindUI() {
   $('#set-scope').addEventListener('change', e => setScope(e.target.value));
   $('#adv-scope').addEventListener('change', e => setScope(e.target.value));
   $('#set-timeout').addEventListener('input', e => { state.settings.timeout = +e.target.value; $('#set-timeout-val').textContent = e.target.value; saveSettings(); });
-  $('#set-matrix').addEventListener('change', e => { state.settings.matrix = e.target.checked; saveSettings(); });
-  $('#set-scan').addEventListener('change', e => { state.settings.scan = e.target.checked; saveSettings(); });
+  $$('input[name=accent]').forEach(r => r.addEventListener('change', e => { state.settings.accent = e.target.value; saveSettings(); }));
+  $('#set-compact').addEventListener('change', e => { state.settings.compact = e.target.checked; saveSettings(); });
   $('#set-wake').addEventListener('change', e => { state.settings.wake = e.target.checked; saveSettings(); });
   $('#btn-logout').addEventListener('click', async () => { await fetch('api/logout', { method: 'POST', credentials: 'same-origin' }); showLogin(); });
 
@@ -1058,51 +1056,6 @@ function bindUI() {
     } catch { /* annulé */ }
   });
 }
-
-/* ------------------------------------------------------------- pluie matricielle (option) */
-
-const Matrix = (() => {
-  let cv, ctx, cols = [], fs = 14, raf = null, on = false, last = 0;
-  const glyphs = 'アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789ABCDEF<>/\\|#$%&FR';
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cols = Array(Math.ceil(innerWidth / fs)).fill(0).map(() => Math.random() * -50);
-  }
-  function frame(t) {
-    raf = requestAnimationFrame(frame);
-    if (t - last < 55) return; // ~18 i/s : économe en batterie
-    last = t;
-    ctx.fillStyle = 'rgba(12,13,15,0.14)';
-    ctx.fillRect(0, 0, innerWidth, innerHeight);
-    ctx.font = fs + 'px ui-monospace, Menlo, monospace';
-    ctx.fillStyle = '#10b981';
-    for (let i = 0; i < cols.length; i++) {
-      const y = cols[i] * fs;
-      ctx.fillText(glyphs[(Math.random() * glyphs.length) | 0], i * fs, y);
-      cols[i] = y > innerHeight && Math.random() > 0.975 ? 0 : cols[i] + 1;
-    }
-  }
-  function start() { if (!raf && on && !reduce && !document.hidden) raf = requestAnimationFrame(frame); }
-  function stop() { if (raf) cancelAnimationFrame(raf); raf = null; }
-  return {
-    init() {
-      cv = $('#matrix'); ctx = cv.getContext('2d');
-      resize();
-      addEventListener('resize', resize);
-      document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
-      start();
-    },
-    toggle(v) {
-      on = v;
-      if (!cv) return;
-      cv.hidden = !v;
-      if (v) start(); else { stop(); ctx?.clearRect(0, 0, cv.width, cv.height); }
-    },
-  };
-})();
 
 /* ------------------------------------------------------------- démarrage */
 

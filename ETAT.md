@@ -23,6 +23,12 @@ Dernière mise à jour : 20/12/2026. Lire ce fichier en début de session pour r
    - Les dorks personne, entreprise et SIREN s'affichent même si l'API publique ne répond pas, car ils sont émis avant les appels réseau.
    - 32 tests passent.
 
+3. **Refonte interface v3 « pro sobre »** (toute l'app) : nouveau `app.css`, identifiants HTML inchangés.
+   - Palette zinc, rayons 10–14 px, pastilles, onglets à pastille active, fiches ombrées, stats en tuiles.
+   - Pluie matricielle et lignes CRT supprimées ; Réglages > Apparence : couleur d'accent (émeraude, bleu, violet, ambre) et mode compact.
+   - Cache du service worker passé à `osintfr-v5`.
+   - Code migré vers le nouveau dépôt `osint` (en attente d'accès GitHub, puis rebrancher Vercel dessus).
+
 ## Reste à vérifier
 
 - Rendu visuel de la carte « Recherches web : … » dans le navigateur. Pas encore capturé.
@@ -30,9 +36,7 @@ Dernière mise à jour : 20/12/2026. Lire ce fichier en début de session pour r
 
 ## Demandé par l'utilisateur, pas commencé
 
-1. **« Refonte interface complète »** : nouvelle refonte complète de l'UI.
-   - Préciser d'abord le périmètre et la direction visuelle (maquettes en images, plan en cases à cocher dans la discussion).
-2. **« Ajout dorks pour identité française »** : nouveau jeu de dorks orienté identité, sur sources publiques. Pistes :
+1. **« Ajout dorks pour identité française »** : nouveau jeu de dorks orienté identité, sur sources publiques. Pistes :
    - nom + date ou lieu de naissance ;
    - Légifrance / JORF (changements de nom, naturalisations, décorations) ;
    - avis de décès, Geneanet ;
@@ -55,4 +59,4 @@ Dernière mise à jour : 20/12/2026. Lire ce fichier en début de session pour r
 - Vercel : équipe brice (team_O9Glom7xMsjfP6OGmUwX0NWt), projet ddddd (prj_pmel152pXp7PVaLyykV215zeZoII).
   - Déploiement automatique à chaque push sur `claude/osint-multi-source-iphone-5h1ebe`.
   - URL : https://ddddd-brice-f396.vercel.app
-- Cache du service worker : `osintfr-v4` (à incrémenter quand les fichiers statiques changent).
+- Cache du service worker : `osintfr-v5` (à incrémenter quand les fichiers statiques changent).

@@ -1,5 +1,5 @@
 /* Service worker : coque de l'application en cache (ouverture instantanée), API toujours en direct. */
-const CACHE = 'osintfr-v4';
+const CACHE = 'osintfr-v5';
 const SHELL = ['./', 'static/app.css', 'static/icons.svg', 'static/app.js', 'static/engine.js', 'static/sites.json', 'manifest.webmanifest', 'static/icons/icon.svg', 'static/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
