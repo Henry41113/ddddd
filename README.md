@@ -1,12 +1,27 @@
 # OSINT//FR — console OSINT multi-sources pour iPhone (zone France)
 
-Interface façon terminal de hacker, pensée d'abord pour l'iPhone (PWA plein écran), qui interroge
+Interface sobre et professionnelle (thème sombre, couleur d'accent au choix), pensée d'abord pour l'iPhone (PWA plein écran), qui interroge
 en parallèle de nombreuses sources ouvertes à partir d'**une seule saisie** : le type de cible est
 détecté automatiquement, les résultats arrivent en direct et chaque valeur trouvée est un **pivot**
 cliquable qui relance une recherche.
 
 Moteur principal : **[soxoj/maigret](https://github.com/soxoj/maigret)** (plus de 3 000 sites, dont environ
 340 sites français), cloné dans `vendor/maigret` (sous-module Git).
+
+## Mémoire du projet (reprise de session)
+
+| | |
+|---|---|
+| Point de reprise détaillé | [`ETAT.md`](ETAT.md) : fait, reste à faire, mémo technique |
+| Consignes pour Claude | [`CLAUDE.md`](CLAUDE.md) : français, iPhone uniquement, plans en cases à cocher, maquettes en images |
+| Branche de travail | `claude/osint-multi-source-iphone-5h1ebe` (déploiement Vercel automatique) |
+| Production | https://ddddd-brice-f396.vercel.app (projet Vercel `ddddd`, équipe brice) |
+| Version actuelle | v3 « pro sobre » (commit 7113154), cache service worker `osintfr-v5` |
+
+**À faire ensuite, dans l'ordre :**
+1. Faire ignorer la branche `gh-pages` par Vercel : elle échoue à chaque push (`FASTAPI_ENTRYPOINT_NOT_FOUND`), sans effet sur la prod.
+2. Dorks « identité française » (détail dans `ETAT.md`), avec la parité Python/JS testée.
+3. Migrer vers le nouveau dépôt `osint`, une fois l'application Claude GitHub autorisée dessus, puis rebrancher Vercel.
 
 | Accueil | Entreprise (SIREN) | Pivot → dirigeant | Téléphone |
 |---|---|---|---|

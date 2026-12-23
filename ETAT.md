@@ -1,6 +1,6 @@
 # État du projet : point de reprise
 
-Dernière mise à jour : 20/12/2026. Lire ce fichier en début de session pour reprendre le travail.
+Dernière mise à jour : 23/12/2026. Lire ce fichier en début de session pour reprendre le travail.
 
 ## Fait
 
@@ -27,14 +27,15 @@ Dernière mise à jour : 20/12/2026. Lire ce fichier en début de session pour r
    - Palette zinc, rayons 10–14 px, pastilles, onglets à pastille active, fiches ombrées, stats en tuiles.
    - Pluie matricielle et lignes CRT supprimées ; Réglages > Apparence : couleur d'accent (émeraude, bleu, violet, ambre) et mode compact.
    - Cache du service worker passé à `osintfr-v5`.
-   - Code migré vers le nouveau dépôt `osint` (en attente d'accès GitHub, puis rebrancher Vercel dessus).
+   - En production (commit 7113154, déploiement READY). Migration vers le dépôt `osint` en attente : l'application Claude GitHub n'y a pas accès.
 
 ## Reste à vérifier
 
 - Rendu visuel de la carte « Recherches web : … » dans le navigateur. Pas encore capturé.
-- Déploiement Vercel de ce commit : production READY ?
 
 ## Demandé par l'utilisateur, pas commencé
+
+0. **Ignorer `gh-pages` sur Vercel** : chaque push sur `gh-pages` (site autonome publié par GitHub Actions) déclenche un build Vercel en erreur `FASTAPI_ENTRYPOINT_NOT_FOUND`. Sans effet sur la prod. Piste : `git.deploymentEnabled: {"gh-pages": false}` dans `vercel.json`.
 
 1. **« Ajout dorks pour identité française »** : nouveau jeu de dorks orienté identité, sur sources publiques. Pistes :
    - nom + date ou lieu de naissance ;
